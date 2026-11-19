@@ -171,6 +171,33 @@ def test_age_intervals_are_calibrated():
     assert 0.84 <= hits / trials <= 0.96
 
 
+def _gamma_quantile(shape, z):
+    """Quantile of Gamma(shape, 1) at standard-normal z (Wilson–Hilferty, < 1% off for shape ≥ 20)."""
+    df = 2.0 * shape                       # Gamma(k, 1) = χ²(2k) / 2
+    return df * (1.0 - 2.0 / (9.0 * df) + z * math.sqrt(2.0 / (9.0 * df))) ** 3 / 2.0
+
+
+@pytest.mark.parametrize("n, age", [(20, 1.0), (100, 1.0), (1000, 1.0), (100, 2.0), (1000, 2.0)])
+def test_age_interval_is_as_narrow_as_the_count_allows(n, age):
+    """
+    The calibration test above catches an interval far too wide (it would
+    hold the truth ~100% of the time), not one only somewhat too wide.  Here
+    the width is checked against what n craters can tell: within the last
+    ~2.5 Gyr the crater density grows linearly with age, so the uniform prior
+    on age is uniform on the expected count, and after counting n craters the
+    expected count is Gamma(n + 1).  Its 5th and 95th percentiles, turned back
+    into ages, must be the interval infer_age reports.
+    """
+    window = production_shape(1.0) - production_shape(300.0)
+    area = n / (NEUKUM_2001.n1(age) * window)     # n craters ≥ 1 km on a surface this old
+    fit = infer_age([1.0] * n, area, 1.0)
+    z95 = 1.6448536269514722
+    low = NEUKUM_2001.age(_gamma_quantile(n + 1, -z95) / (area * window))
+    high = NEUKUM_2001.age(_gamma_quantile(n + 1, z95) / (area * window))
+    assert fit["p5"] == pytest.approx(low, rel=0.01)
+    assert fit["p95"] == pytest.approx(high, rel=0.01)
+
+
 # ---------------------------------------------------------------------------
 # Bombardment and saturation
 # ---------------------------------------------------------------------------
