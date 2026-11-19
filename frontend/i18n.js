@@ -47,7 +47,7 @@
     ];
     const SOURCE_LANGUAGE = 'en';
     // Bump when messages.json changes, so browsers drop their cached copy
-    const MESSAGES_VERSION = '2';
+    const MESSAGES_VERSION = '3';
     const MESSAGES_URL = `/static/i18n/messages.json?v=${MESSAGES_VERSION}`;
     const LANG_KEY = 'lunalab_lang';
     const CACHE_KEY = 'lunalab_i18n_messages';

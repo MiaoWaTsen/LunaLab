@@ -7,6 +7,14 @@
     <title>LunaLab — New Experiment</title>
     <link rel="stylesheet" href="/static/styles.css?v=6">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+    </script>
     <style>
         /* ── Terrain section extras ─────────────────────────── */
         .terrain-toggle {
@@ -363,6 +371,31 @@
         </section>
 
         <!-- ═══════════════════════════════════════════════════
+             Impact animation (frontend/impact-animation.js)
+             ═══════════════════════════════════════════════════ -->
+        <section class="section hidden" id="section-animation">
+            <div class="card">
+                <h2 class="card__title">
+                    <span class="card__title-icon">🎬</span>
+                    How This Impact Happened
+                </h2>
+                <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-md);" id="anim-summary"></p>
+                <div id="anim-container" style="width:100%;height:440px;border-radius:var(--radius-md);overflow:hidden;background:#05070d;"></div>
+                <div class="flex items-center" style="gap:var(--space-sm);margin-top:var(--space-sm);flex-wrap:wrap;">
+                    <button type="button" class="btn btn--secondary btn--sm" id="anim-play">▶ Play</button>
+                    <button type="button" class="btn btn--secondary btn--sm" id="anim-replay">↺ Replay</button>
+                    <input type="range" id="anim-slider" min="0" max="1000" value="0" style="flex:1;min-width:160px;" aria-label="Animation time">
+                    <span id="anim-clock" style="font-family:var(--font-mono);font-size:0.85rem;min-width:7em;text-align:right;">—</span>
+                </div>
+                <p id="anim-phase" style="font-size:0.9rem;margin-top:var(--space-xs);">—</p>
+                <p style="font-size:0.75rem;color:var(--text-muted);margin-top:var(--space-sm);">
+                    Ends on the model's crater; the way there is simplified from scaling laws (Melosh 1989; Housen &amp; Holsapple 2011).
+                    Playback is compressed, faster as the impact goes on; the clock shows real time. Drag to look around.
+                </p>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════
              Synthetic Terrain Map (NEW)
              ═══════════════════════════════════════════════════ -->
         <section class="section hidden" id="section-terrain">
@@ -435,8 +468,9 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=2"></script>
+<script src="/static/i18n.js?v=3"></script>
 <script src="/static/app.js?v=9"></script>
+<script type="module" src="/static/impact-animation.js?v=1"></script>
 <script>
 // ---------------------------------------------------------------------------
 // State
@@ -699,6 +733,10 @@ function displayResults(result, profile, elevation, inputParams, isSaved = false
         asymBadge.classList.add('hidden');
         terrainDesc.textContent = `Synthetic terrain: ${interior}, raised rim and an ejecta blanket thinning as (r/R)⁻³. Impacts steeper than 45° leave near-symmetric craters.`;
     }
+
+    // ── Impact animation (a module: it may still be loading) ──
+    if (window.LunaImpact) window.LunaImpact.show(result, inputParams);
+    else window.__lunaImpactPending = [result, inputParams];
 
     // ── Terrain map (heatmap by default) ─────────────────────
     _elevationData = elevation;

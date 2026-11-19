@@ -553,6 +553,20 @@
 "Angle must be in (0, 90].": [null, "角度必須介於 0 到 90 之間（不含 0）。"],
 "log₁₀ m": [null, "log₁₀ m"],
 "log₁₀ kg": [null, "log₁₀ kg"],
-"log₁₀ η": [null, "log₁₀ η"]
+"log₁₀ η": [null, "log₁₀ η"],
+"How This Impact Happened": [null, "這次撞擊是怎麼發生的"],
+"Play": [null, "播放"],
+"Replay": [null, "重播"],
+"Animation time": [null, "動畫時間"],
+"Before contact": [null, "撞擊前"],
+"t = {0}": [null, "t = {0}"],
+"Approach": [null, "接近"],
+"Contact and compression": [null, "接觸與壓縮"],
+"Excavation: the transient cavity opens": [null, "挖掘：暫時坑張開"],
+"Modification: the cavity collapses": [null, "修整：坑壁坍塌"],
+"Ejecta still landing": [null, "噴出物仍在落下"],
+"Final crater": [null, "最終撞擊坑"],
+"Transient cavity {0} → final crater {1} in about {2}; the last ejecta in view lands after {3}.": [null, "暫時坑 {0} → 約 {2} 後成為 {1} 的最終撞擊坑；畫面內最後的噴出物在 {3} 後落地。"],
+"Ends on the model's crater; the way there is simplified from scaling laws (Melosh 1989; Housen & Holsapple 2011). Playback is compressed, faster as the impact goes on; the clock shows real time. Drag to look around.": [null, "最後的撞擊坑是模型算出的結果；過程依尺度律簡化（Melosh 1989；Housen & Holsapple 2011）。播放經過壓縮，越往後越快；時鐘顯示真實時間。可拖曳旋轉視角。"]
 }
 }
