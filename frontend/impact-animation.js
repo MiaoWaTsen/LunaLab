@@ -13,7 +13,8 @@
  *   excavation time   t_ex ≈ 0.8 √(D_t / g)                    (Melosh 1989)
  *   cavity growth     r(t) = R_t (t / t_ex)^0.3
  *   ejection speed    v(x) = C₁ √(g R_t) (x/R_t)^(−1/μ) (1 − x/R_t)^p
- *                     sand-like target: C₁ 0.55, μ 0.4, p 0.3  (Housen & Holsapple 2011)
+ *                     sand/fly ash target (C7): C₁ 0.55, μ 0.4, p 0.3, n₂ 1  (Housen & Holsapple 2011,
+ *                     as tabulated by Cheng et al. 2016, Planet. Space Sci. 121, Table 2)
  *   flight            45° launch, no air, lunar gravity: range v²/g
  *   ejecta azimuth    the downrange bias, uprange forbidden zone and butterfly
  *                     pattern of terrain/asymmetric_crater.py
@@ -35,7 +36,7 @@ const PARTICLES = 5000;
 const PLAYBACK_SECONDS = 10;
 const APPROACH_SECONDS = 1.2;    // before contact, not to scale
 
-// Ejection (Housen & Holsapple 2011, sand-like target)
+// Ejection (Housen & Holsapple 2011, sand/fly ash target C7)
 const C1 = 0.55, MU = 0.4, P = 0.3;
 const LAUNCH_ANGLE = Math.PI / 4;
 
