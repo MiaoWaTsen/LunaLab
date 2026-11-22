@@ -375,8 +375,10 @@ function tick(now) {
         draw();
     }
     state.last = now;
-    view.controls.update();
-    view.renderer.render(view.scene, view.camera);
+    if (!view.section.classList.contains('hidden')) {     // no GPU work while hidden
+        view.controls.update();
+        view.renderer.render(view.scene, view.camera);
+    }
     requestAnimationFrame(tick);
 }
 
@@ -407,6 +409,7 @@ function show(result, params) {
     section.classList.remove('hidden');
     if (!view) {
         view = buildView(document.getElementById('anim-container'));
+        view.section = section;
         wireControls();
         requestAnimationFrame(tick);
     }
@@ -421,7 +424,14 @@ function show(result, params) {
     setPlaying(true);
 }
 
-window.LunaImpact = { show, impactPlan };
+/** Hide the animation (a new run starts from an empty form). */
+function hide() {
+    window.__lunaImpactPending = null;
+    document.getElementById('section-animation').classList.add('hidden');
+    if (view) setPlaying(false);
+}
+
+window.LunaImpact = { show, hide, impactPlan };
 // Results shown before this module loaded (a saved experiment opened directly)
 if (window.__lunaImpactPending) {
     show(...window.__lunaImpactPending);

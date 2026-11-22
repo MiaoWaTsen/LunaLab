@@ -987,6 +987,8 @@ function resetForm() {
     document.getElementById('section-terrain').classList.add('hidden');
     document.getElementById('section-profile').classList.add('hidden');
     document.getElementById('section-params-chart').classList.add('hidden');
+    if (window.LunaImpact) window.LunaImpact.hide();
+    else window.__lunaImpactPending = null;
     document.getElementById('notes-display').classList.add('hidden');
     document.getElementById('saved-badge').classList.add('hidden');
     document.querySelectorAll('.tag.active').forEach(t => t.classList.remove('active'));
