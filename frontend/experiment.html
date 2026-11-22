@@ -358,9 +358,9 @@
                 </div>
 
                 <!-- Experiment ID & actions -->
-                <div class="flex items-center justify-between mt-xl">
+                <div class="flex items-center justify-between gap-sm mt-xl" style="flex-wrap:wrap;">
                     <span class="experiment-header__id" id="res-experiment-id"></span>
-                    <div class="flex gap-sm">
+                    <div class="flex gap-sm" style="flex-wrap:wrap;">
                         <a href="/history" class="btn btn--secondary" id="btn-go-history">View in History</a>
                         <button class="btn btn--primary" id="btn-new-run" onclick="resetForm()">
                             + New Run
@@ -470,7 +470,7 @@
 
 <script src="/static/i18n.js?v=3"></script>
 <script src="/static/app.js?v=9"></script>
-<script type="module" src="/static/impact-animation.js?v=1"></script>
+<script type="module" src="/static/impact-animation.js?v=2"></script>
 <script>
 // ---------------------------------------------------------------------------
 // State

@@ -367,7 +367,9 @@ function draw() {
 
 function tick(now) {
     if (state.playing) {
-        const dt = (now - state.last) / 1000;
+        // The first frame has no previous one, and a background tab pauses
+        // frames: neither should jump the playback ahead
+        const dt = state.last ? Math.min(0.25, (now - state.last) / 1000) : 0;
         state.progress = Math.min(1, state.progress + dt / PLAYBACK_SECONDS);
         if (state.progress >= 1) setPlaying(false);
         draw();
