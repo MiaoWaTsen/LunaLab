@@ -369,6 +369,35 @@ def test_point_in_polygon_handles_holes():
     assert inside.tolist() == [True, False, False, True]
 
 
+def test_point_in_polygon_box_only_skips_edges_the_rays_cannot_cross():
+    # A unit much wider than the box around the points (a mare around a
+    # landing site): its far eastern edge is the one every ray crosses
+    from scripts.build_crater_data import points_in_polygon
+    mare = np.array([[0, 0], [200, 0], [200, 10], [0, 10], [0, 0]], float)
+    crater = np.array([[99, 4], [101, 4], [101, 6], [99, 6], [99, 4]], float)
+    lon, lat = [95, 100, 105, 100], [5, 5, 5, 8]
+    box = (3.0, 9.0, 94.0)                  # lat_min, lat_max, lon_min of the points
+    expected = [True, False, True, True]
+    assert points_in_polygon(lon, lat, [mare, crater]).tolist() == expected
+    assert points_in_polygon(lon, lat, [mare, crater], box).tolist() == expected
+
+
+def test_each_landing_site_sits_on_its_own_unit():
+    # The site was matched to the unit containing it, so the unit must cover
+    # ground right around it (a wrong box filter once gave Apollo 11 zero km²
+    # within 25 km of the landing site)
+    from simulation.surface_dating import load_landing_site_craters
+    data = load_landing_site_craters()
+    for site_id, unit in data["units"].items():
+        assert unit["area_by_radius_km2"]["25"] > 0.25 * spherical_cap_area_km2(25), site_id
+
+
+def test_every_radius_the_page_offers_dates_every_site_on_its_unit():
+    # A zero unit area made the whole table fail with "area must be > 0"
+    for radius in range(25, 155, 5):
+        landing_site_ages(float(radius), count_area="unit")
+
+
 def test_unit_area_integral_matches_the_map():
     # The Chang'e-6 unit lies entirely within 150 km, so the grid integral
     # must reproduce the map's own geodesic area

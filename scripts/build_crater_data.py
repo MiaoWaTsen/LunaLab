@@ -58,16 +58,18 @@ def points_in_polygon(lon, lat, rings, box=None) -> np.ndarray:
     Even-odd ray casting, vectorised over the points.
 
     Even-odd handles holes (crater units cut out of a mare unit) without
-    knowing which ring is which.  `box` = (lat_min, lat_max, lon_max) skips
-    the edges that cannot cross a ray from points inside it.
+    knowing which ring is which.  The ray from each point runs east, so
+    `box` = (lat_min, lat_max, lon_min) skips the edges it cannot cross:
+    those wholly above or below the points, or wholly west of them.  (Edges
+    east of the points must stay: they are the ones the rays cross.)
     """
     lon, lat = np.asarray(lon, float), np.asarray(lat, float)
     odd = np.zeros(lon.shape, bool)
     for ring in rings:
         x1, y1, x2, y2 = ring[:-1, 0], ring[:-1, 1], ring[1:, 0], ring[1:, 1]
         if box is not None:
-            lat_min, lat_max, lon_max = box
-            keep = (np.maximum(y1, y2) >= lat_min) & (np.minimum(y1, y2) <= lat_max) & (np.minimum(x1, x2) <= lon_max)
+            lat_min, lat_max, lon_min = box
+            keep = (np.maximum(y1, y2) >= lat_min) & (np.minimum(y1, y2) <= lat_max) & (np.maximum(x1, x2) >= lon_min)
             x1, y1, x2, y2 = x1[keep], y1[keep], x2[keep], y2[keep]
         for s in range(0, len(x1), 2000):
             a, b = x1[s:s + 2000, None], y1[s:s + 2000, None]
@@ -111,7 +113,7 @@ def find_site_units(shp_path: str) -> dict:
         lon_grid, lat_grid = np.meshgrid(lons, lats)
         distance = _distance_km(site.latitude, site.longitude, lat_grid, lon_grid)
         cap = distance <= MAX_DISTANCE_KM
-        box = (site.latitude - dlat - 0.1, site.latitude + dlat + 0.1, site.longitude + dlon + 0.1)
+        box = (site.latitude - dlat - 0.1, site.latitude + dlat + 0.1, site.longitude - dlon - 0.1)
         on_unit = np.zeros(cap.shape, bool)
         on_unit[cap] = points_in_polygon(lon_grid[cap], lat_grid[cap], rings, box)
         cell_km2 = (MOON_RADIUS_KM * math.radians(GRID_STEP_DEG)) ** 2 * np.cos(np.radians(lat_grid))
