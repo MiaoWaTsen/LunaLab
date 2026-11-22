@@ -171,13 +171,27 @@ def test_age_intervals_are_calibrated():
     assert 0.84 <= hits / trials <= 0.96
 
 
-def _gamma_quantile(shape, z):
-    """Quantile of Gamma(shape, 1) at standard-normal z (Wilson–Hilferty, < 1% off for shape ≥ 20)."""
-    df = 2.0 * shape                       # Gamma(k, 1) = χ²(2k) / 2
-    return df * (1.0 - 2.0 / (9.0 * df) + z * math.sqrt(2.0 / (9.0 * df))) ** 3 / 2.0
+def _gamma_quantile(shape, q):
+    """Quantile q of Gamma(shape, 1), by bisection on the series for the regularised gamma P(shape, x)."""
+    def cdf(x):
+        term = total = 1.0 / shape
+        j = 1
+        while term > 1e-17 * total:
+            term *= x / (shape + j)
+            total += term
+            j += 1
+        return total * math.exp(-x + shape * math.log(x) - math.lgamma(shape))
+    lo, hi = 0.0, shape + 20.0 * math.sqrt(shape) + 20.0
+    for _ in range(100):
+        mid = (lo + hi) / 2.0
+        if cdf(mid) < q:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
 
 
-@pytest.mark.parametrize("n, age", [(20, 1.0), (100, 1.0), (1000, 1.0), (100, 2.0), (1000, 2.0)])
+@pytest.mark.parametrize("n, age", [(20, 1.0), (100, 1.0), (1000, 1.0), (1000, 2.0)])
 def test_age_interval_is_as_narrow_as_the_count_allows(n, age):
     """
     The calibration test above catches an interval far too wide (it would
@@ -186,16 +200,18 @@ def test_age_interval_is_as_narrow_as_the_count_allows(n, age):
     ~2.5 Gyr the crater density grows linearly with age, so the uniform prior
     on age is uniform on the expected count, and after counting n craters the
     expected count is Gamma(n + 1).  Its 5th and 95th percentiles, turned back
-    into ages, must be the interval infer_age reports.
+    into ages, must be the interval infer_age reports.  This holds only while
+    the whole posterior stays in the linear part: few craters on a 2 Gyr
+    surface spread it towards 3 Gyr, where the exponential term bends N(1).
     """
     window = production_shape(1.0) - production_shape(300.0)
     area = n / (NEUKUM_2001.n1(age) * window)     # n craters ≥ 1 km on a surface this old
     fit = infer_age([1.0] * n, area, 1.0)
-    z95 = 1.6448536269514722
-    low = NEUKUM_2001.age(_gamma_quantile(n + 1, -z95) / (area * window))
-    high = NEUKUM_2001.age(_gamma_quantile(n + 1, z95) / (area * window))
-    assert fit["p5"] == pytest.approx(low, rel=0.01)
-    assert fit["p95"] == pytest.approx(high, rel=0.01)
+    low = NEUKUM_2001.age(_gamma_quantile(n + 1, 0.05) / (area * window))
+    high = NEUKUM_2001.age(_gamma_quantile(n + 1, 0.95) / (area * window))
+    # Within 0.05 Myr: the 1 Myr age grid costs ~0.01 Myr
+    assert fit["p5"] == pytest.approx(low, abs=5e-5)
+    assert fit["p95"] == pytest.approx(high, abs=5e-5)
 
 
 # ---------------------------------------------------------------------------

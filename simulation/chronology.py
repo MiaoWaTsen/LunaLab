@@ -162,7 +162,10 @@ def infer_age(
     log_p[0] = 0.0 if n == 0 else -np.inf
     posterior = np.exp(log_p - log_p.max())
     posterior /= posterior.sum()
-    cdf = np.cumsum(posterior)
+    # Trapezoidal CDF: a plain cumsum puts each step's mass at its upper end,
+    # shifting every quantile half a grid step (0.5 Myr) too young
+    cdf = np.concatenate([[0.0], np.cumsum((posterior[1:] + posterior[:-1]) / 2.0)])
+    cdf /= cdf[-1]
 
     def quantile(q):
         return float(np.interp(q, cdf, AGE_GRID))
