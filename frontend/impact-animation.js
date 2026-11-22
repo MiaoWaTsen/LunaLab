@@ -271,7 +271,13 @@ function elevationAt(plan, vertex, t) {
 function freshness(plan, vertex, t) {
     if (t <= 0) return 0;
     const { s } = vertex;
-    if (s <= 1) return Math.min(1, plan.cavityRadius(t) / plan.R >= s ? 0.6 : 0);
+    if (s <= 1) {
+        // Rock the cavity opened is fresh at once; the wall beyond the
+        // transient cavity is fresh once it has slumped in (a basin's
+        // transient cavity is only half the final crater)
+        if (plan.cavityRadius(t) / plan.R >= s) return 0.6;
+        return t > plan.tEx ? 0.6 * Math.min(1, (t - plan.tEx) / (plan.tModified - plan.tEx)) : 0;
+    }
     if (t <= vertex.arrival) return 0;
     const fade = Math.min(1, (t - vertex.arrival) / (0.1 * vertex.arrival + 1e-9));
     // Thick near the rim, thinning outward; brightness follows the cube-law blanket
