@@ -7,6 +7,7 @@ it, so nothing here depends on the real science modules staying as they are.
 """
 
 import importlib
+import math
 import sys
 import textwrap
 
@@ -72,7 +73,10 @@ def test_imported_modules_are_followed(package):
     assert list(package.hashes()) == [*ALWAYS, "fp_pkg.physics"]
 
 
-def test_a_package_init_counts(package):
+def test_a_package_init_counts(package, monkeypatch):
+    # Fingerprinting finds the module, which runs this __init__: put math.pi back afterwards,
+    # or every later test that uses it computes with pi = 3
+    monkeypatch.setattr(math, "pi", math.pi)
     before = package.fingerprint()
     package.write({"__init__": "import math\nmath.pi = 3\n"})   # runs before any module in it
     assert package.fingerprint() != before
