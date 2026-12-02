@@ -213,3 +213,8 @@ def test_inference_batch_covers_the_model_it_runs():
     modules = provenance.module_hashes("simulation.inference")
     assert {"simulation.inference", "simulation.crater_model"} <= set(modules)
     assert all(name.split(".")[0] in provenance.SCIENCE_PACKAGES for name in modules)
+
+
+def test_crater_equilibrium_covers_the_model_it_runs():
+    provenance.module_hashes.cache_clear()
+    assert "simulation.equilibrium" in provenance.module_hashes("simulation.equilibrium")

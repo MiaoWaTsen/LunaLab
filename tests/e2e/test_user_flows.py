@@ -300,10 +300,11 @@ def test_every_page_links_to_the_science_pages(page, server):
     base = server["base"]
     register(page, base)
     wait_url(page, f"{base}/")
-    for path in ["/", "/experiment", "/challenge", "/history", "/case-study", "/inference", "/surface-age"]:
+    for path in ["/", "/experiment", "/challenge", "/history", "/case-study", "/inference", "/surface-age",
+                 "/equilibrium"]:
         goto(page, f"{base}{path}")
         links = page.eval_on_selector_all(".navbar__links a", "els => els.map(e => e.getAttribute('href'))")
-        assert {"/case-study", "/inference", "/surface-age"} <= set(links), path
+        assert {"/case-study", "/inference", "/surface-age", "/equilibrium"} <= set(links), path
 
 
 def test_inference_shows_the_last_preset_clicked(page, server):
@@ -411,6 +412,38 @@ def test_batch_loads_craters_around_a_landing_site(page, server):
     assert "crater" in page.inner_text("#diameter-hint")
 
 
+def test_equilibrium_job_runs_and_draws_its_result(page, server):
+    base = server["base"]
+    register(page, base)
+    wait_url(page, f"{base}/")
+    goto(page, f"{base}/equilibrium")
+    page.wait_for_selector("#jobs-empty:not(.hidden)")
+
+    # A small square and one run: a few seconds of work
+    page.select_option("#in-size", "500")
+    page.fill("#in-runs", "1")
+    page.click("#btn-submit")
+    page.wait_for_selector("#jobs-body tr [data-status]:text-is('succeeded')", timeout=120_000)
+    page.wait_for_selector("#result-content:not(.hidden)")
+    assert page.inner_text("#jobs-body tr td:nth-child(3)") == "5"
+    assert page.inner_text("#sum-saturation") == "2.2%"
+    assert page.inner_text("#sum-ratio") != "–"
+
+    # The slider steps back through the exposure
+    assert page.inner_text("#time-value") == "X = 1.00"
+    page.eval_on_selector("#in-time", "el => { el.value = 0; el.dispatchEvent(new Event('input')); }")
+    assert page.inner_text("#time-value") == "X = 0.05"
+
+    # The result, too, is in Traditional Chinese (dates are written in the page's language
+    # when drawn, so reload after switching)
+    choose_language(page, "zh-TW")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#result-content:not(.hidden)")
+    page.wait_for_load_state("networkidle")
+    missing = page.evaluate(f"() => [...LunaI18n.missing].filter(t => !({DATA_ONLY_JS})(t))")
+    assert not missing, missing
+
+
 def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
     base = server["base"]
     ctx = browser.new_context(viewport={"width": 390, "height": 780})
@@ -444,6 +477,15 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
             assert widths[0] <= widths[1] + 1, f"{path} is {widths[0]}px wide on a {widths[1]}px screen"
     finally:
         ctx.close()
+
+
+# Untranslated text that is only numbers and units is data, and so is text
+# that already has Chinese in it
+DATA_ONLY_JS = """text => {
+    const words = text.replace(/<\\/?\\d+\\/?>/g, '')
+        .replace(/\\b(km\\/s|kg\\/m³|km|kg|cm|m|XP|Lv|[kMGTPE]?J|Ga|Gyr|log₁₀)\\b/g, '');
+    return !/[A-Za-z]{2}/.test(words) || /[\\u4e00-\\u9fff]/.test(text);
+}"""
 
 
 def choose_language(page, code):
@@ -533,14 +575,9 @@ def test_no_interface_text_is_left_untranslated(page, server):
     # Pages and the action that fills each with results
     actions = {
         "/": None, "/experiment": "#btn-run", "/challenge": "#btn-run-challenge",
-        "/case-study": None, "/inference": "#btn-infer", "/batch": None,
+        "/case-study": None, "/inference": "#btn-infer", "/batch": None, "/equilibrium": None,
         "/surface-age": None, "/history": None, "/compare?ids=1,2": None, "/moon": None, "/login": None,
     }
-    data_only = """text => {
-        const words = text.replace(/<\\/?\\d+\\/?>/g, '')
-            .replace(/\\b(km\\/s|kg\\/m³|km|kg|cm|m|XP|Lv|[kMGTPE]?J|Ga|Gyr|log₁₀)\\b/g, '');
-        return !/[A-Za-z]{2}/.test(words) || /[\\u4e00-\\u9fff]/.test(text);
-    }"""
     for language in ("zh-TW", "en"):
         choose_language(page, language)
         problems = {}
@@ -552,7 +589,7 @@ def test_no_interface_text_is_left_untranslated(page, server):
                 page.wait_for_load_state("networkidle")
                 page.wait_for_timeout(1000)
             if language == "zh-TW":
-                found = page.evaluate(f"() => [...LunaI18n.missing].filter(t => !({data_only})(t))")
+                found = page.evaluate(f"() => [...LunaI18n.missing].filter(t => !({DATA_ONLY_JS})(t))")
             else:
                 found = page.evaluate("""() => {
                     const out = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

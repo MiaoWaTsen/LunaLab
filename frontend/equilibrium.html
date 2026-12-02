@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="LunaLab — Watch small lunar craters stop accumulating: crater equilibrium, simulated and compared with theory.">
+    <title>LunaLab — Crater Equilibrium</title>
+    <link rel="stylesheet" href="/static/styles.css?v=6">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <style>
+        .eq-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: var(--space-md);
+            align-items: end;
+        }
+        .eq-form label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: var(--space-xs);
+        }
+        .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: var(--space-xs); }
+        .explain { color: var(--text-secondary); line-height: 1.7; }
+        .status { font-family: var(--font-mono); font-size: 0.8rem; }
+        .status--queued    { color: var(--text-muted); }
+        .status--running   { color: var(--accent-cyan); }
+        .status--succeeded { color: var(--accent-emerald); }
+        .status--failed    { color: var(--accent-rose); }
+        .status--cancelled { color: var(--accent-amber); }
+        .progress {
+            width: 140px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--bg-input);
+            overflow: hidden;
+        }
+        .progress__bar {
+            height: 100%;
+            background: var(--accent-cyan);
+            transition: width 0.4s ease;
+        }
+        .job-row--selected td { background: var(--accent-indigo-glow); }
+        .table-scroll { overflow-x: auto; }
+        .btn--sm { padding: 4px 10px; font-size: 0.8rem; }
+        .tag-outdated {
+            margin-left: var(--space-xs);
+            padding: 1px 6px;
+            border: 1px solid var(--accent-amber);
+            border-radius: var(--radius-md);
+            color: var(--accent-amber);
+            font-size: 0.7rem;
+        }
+        .provenance { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); }
+        .notice-outdated { color: var(--accent-amber); }
+        .time-control { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
+        .time-control input[type=range] { flex: 1; min-width: 200px; }
+        .time-value { font-family: var(--font-mono); min-width: 90px; }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: var(--space-md);
+        }
+        .summary-item__label { font-size: 0.8rem; color: var(--text-muted); }
+        .summary-item__value { font-family: var(--font-mono); font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container navbar__inner">
+            <a href="/" class="navbar__brand">
+                <span class="navbar__brand-icon" aria-hidden="true"></span>
+                LunaLab
+            </a>
+            <ul class="navbar__links">
+                <li><a href="/" class="navbar__link">3D Moon</a></li>
+                <li><a href="/experiment" class="navbar__link">Experiment</a></li>
+                <li><a href="/challenge" class="navbar__link">Challenges</a></li>
+                <li><a href="/case-study" class="navbar__link">Case Study</a></li>
+                <li><a href="/inference" class="navbar__link">Inference</a></li>
+                <li><a href="/batch" class="navbar__link">Batch</a></li>
+                <li><a href="/surface-age" class="navbar__link">Surface Age</a></li>
+                <li><a href="/equilibrium" class="navbar__link navbar__link--active">Equilibrium</a></li>
+                <li><a href="/history" class="navbar__link">History</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <div class="page-header">
+            <h1 class="page-header__title">Crater Equilibrium</h1>
+            <p class="page-header__subtitle">
+                Why old lunar surfaces stop recording small craters: each new crater is matched, on average,
+                by an old one worn away until no one can count it.
+            </p>
+        </div>
+
+        <!-- New job -->
+        <section class="section">
+            <div class="card">
+                <h2 class="card__title"><span class="card__title-icon">🌑</span> Bombard a patch of mare</h2>
+                <p class="explain">
+                    Craters land one by one at random. Each one wears down the old craters around it, out to
+                    <strong>f<sub>e</sub></strong> times its own radius; an old crater stops being countable
+                    once it has been worn enough. The wear per crater is set so that theory matches the
+                    equilibrium counted at the Apollo 15 landing site (Minton et al. 2019).
+                </p>
+                <form class="eq-form mt-lg" id="job-form">
+                    <div>
+                        <label for="in-fe" title="How far each crater wears the surface, in crater radii">Wear reach f<sub>e</sub></label>
+                        <select class="form-input" id="in-fe">
+                            <option value="4">4</option><option value="5" selected>5</option>
+                            <option value="10">10</option><option value="20">20</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="in-size">Square side (m)</label>
+                        <select class="form-input" id="in-size">
+                            <option value="500">500</option><option value="1000">1000</option>
+                            <option value="1500">1500</option><option value="2000" selected>2000</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="in-eta" title="Slope of the cumulative production function">Production slope η</label>
+                        <input class="form-input" id="in-eta" type="number" min="2.5" max="3.8" step="0.1" value="3.2" required>
+                    </div>
+                    <div>
+                        <label for="in-xend" title="1 = as many craters as the Apollo 15 site has collected">Exposure X</label>
+                        <input class="form-input" id="in-xend" type="number" min="0.05" max="1" step="0.05" value="1" required>
+                    </div>
+                    <div>
+                        <label for="in-runs">Runs averaged</label>
+                        <input class="form-input" id="in-runs" type="number" min="1" max="10" step="1" value="3" required>
+                    </div>
+                    <div>
+                        <label for="in-seed" title="The same seed gives exactly the same result">Random seed</label>
+                        <input class="form-input" id="in-seed" type="number" min="0" max="2147483647" step="1" value="0" required>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn--primary" id="btn-submit" style="width:100%;">Run in the background</button>
+                    </div>
+                </form>
+                <p class="hint">Craters smaller than 5 m are not placed one by one; their wear is added as a steady background.</p>
+            </div>
+        </section>
+
+        <!-- Jobs -->
+        <section class="section">
+            <div class="card">
+                <h2 class="card__title"><span class="card__title-icon">⏳</span> Your jobs</h2>
+                <div id="jobs-empty" class="empty-state hidden">
+                    <div class="empty-state__icon">🛰️</div>
+                    <div class="empty-state__title">No jobs yet</div>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table hidden" id="jobs-table">
+                        <thead>
+                            <tr>
+                                <th>Job</th>
+                                <th>Submitted</th>
+                                <th>Wear reach</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs-body"></tbody>
+                    </table>
+                </div>
+                <p class="hint">Jobs run one at a time. Finished jobs are kept for 7 days.</p>
+            </div>
+        </section>
+
+        <!-- Result -->
+        <section class="section hidden" id="result-section">
+            <div class="card">
+                <h2 class="card__title"><span class="card__title-icon">📉</span> <span id="result-title">Result</span></h2>
+                <div id="result-message" class="explain hidden"></div>
+                <div id="result-content" class="hidden">
+                    <p class="notice-outdated hidden" id="result-outdated">
+                        The model has changed since this job ran, so it would not give exactly these numbers
+                        today. Use “Run again” to recompute it with the current model.
+                    </p>
+                    <p class="explain">
+                        Counts of craters larger than each radius. Small craters follow production at first,
+                        then stop at the equilibrium line while production keeps rising. Theory here counts
+                        only the crater sizes simulated, so it is the fair comparison.
+                    </p>
+                    <div class="time-control mt-md">
+                        <label for="in-time">Exposure</label>
+                        <input type="range" id="in-time" min="0" max="19" step="1" value="19">
+                        <span class="time-value" id="time-value" data-no-i18n></span>
+                    </div>
+                    <div class="chart-container" id="chart-sfd"></div>
+                    <div class="summary-grid mt-md">
+                        <div>
+                            <div class="summary-item__label">Slope, simulated</div>
+                            <div class="summary-item__value" id="sum-beta" data-no-i18n>–</div>
+                        </div>
+                        <div>
+                            <div class="summary-item__label">Slope, theory over the same sizes</div>
+                            <div class="summary-item__value" id="sum-beta-theory" data-no-i18n>–</div>
+                        </div>
+                        <div>
+                            <div class="summary-item__label">Equilibrium, % of geometric saturation</div>
+                            <div class="summary-item__value" id="sum-saturation" data-no-i18n>–</div>
+                        </div>
+                        <div>
+                            <div class="summary-item__label">Simulated ÷ theory, smallest craters</div>
+                            <div class="summary-item__value" id="sum-ratio" data-no-i18n>–</div>
+                        </div>
+                    </div>
+                    <p class="explain mt-md" id="ratio-note">
+                        The simulation keeps more craters than theory when single craters wear a large share of
+                        what an old crater can take: theory counts that share as part of a crater lost, but a
+                        crater is only lost when its wear crosses the limit, and the overshoot is wasted.
+                    </p>
+                    <p class="provenance mt-md" id="result-provenance"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            LunaLab v0.2.0 — Collins-Pike Lunar Crater Scaling Model · Educational prototype
+        </div>
+    </footer>
+</div>
+
+<script src="/static/i18n.js?v=4"></script>
+<script src="/static/app.js?v=9"></script>
+<script>
+const JOB_TYPE = 'crater_equilibrium';
+const POLL_MS = 1500;
+const ACTIVE = ['queued', 'running'];
+
+let jobs = [];
+let selectedId = null;      // the job whose result is shown
+let shownResultFor = null;  // "id:status:outdated" of what the result section shows
+let pollTimer = null;
+let currentResult = null;
+
+init();
+
+async function init() {
+    document.getElementById('job-form').addEventListener('submit', e => { e.preventDefault(); submitJob(); });
+    document.getElementById('jobs-body').addEventListener('click', onJobAction);
+    document.getElementById('in-time').addEventListener('input', () => renderChart());
+    await refreshJobs();
+    // Returning to the page: show the most recent job
+    if (selectedId === null && jobs.length) select(jobs[0].id);
+}
+
+// ---------------------------------------------------------------------------
+// Jobs: submit, follow, cancel
+// ---------------------------------------------------------------------------
+
+async function submitJob() {
+    const button = document.getElementById('btn-submit');
+    button.disabled = true;
+    try {
+        const job = await apiPost('/api/jobs', {
+            type: JOB_TYPE,
+            params: {
+                f_e: Number(document.getElementById('in-fe').value),
+                size: Number(document.getElementById('in-size').value),
+                eta: Number(document.getElementById('in-eta').value),
+                x_end: Number(document.getElementById('in-xend').value),
+                runs: Number(document.getElementById('in-runs').value),
+                seed: Number(document.getElementById('in-seed').value),
+            },
+        });
+        showToast(`Job ${job.id} queued.`);
+        selectedId = job.id;
+        shownResultFor = null;
+        await refreshJobs();
+    } catch (e) {
+        showToast(`Could not start the job: ${e.message}`, 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function refreshJobs() {
+    clearTimeout(pollTimer);
+    try {
+        jobs = (await apiGet('/api/jobs', { quiet: jobs.length > 0 })).jobs.filter(j => j.type === JOB_TYPE);
+    } catch (e) {
+        // A dropped connection: keep what is on screen and try again
+        pollTimer = setTimeout(refreshJobs, POLL_MS * 4);
+        return;
+    }
+    renderJobs();
+    await showSelected();
+    if (jobs.some(j => ACTIVE.includes(j.status))) {
+        pollTimer = setTimeout(refreshJobs, POLL_MS);
+    }
+}
+
+function renderJobs() {
+    document.getElementById('jobs-empty').classList.toggle('hidden', jobs.length > 0);
+    document.getElementById('jobs-table').classList.toggle('hidden', jobs.length === 0);
+    document.getElementById('jobs-body').innerHTML = jobs.map(job => {
+        const active = ACTIVE.includes(job.status);
+        const percent = Math.round(job.progress * 100);
+        const status = job.cancel_requested && job.status === 'running' ? 'cancelling' : job.status;
+        return `
+            <tr class="${job.id === selectedId ? 'job-row--selected' : ''}" data-job="${job.id}">
+                <td class="data-table__mono">#${job.id}</td>
+                <td>${formatDate(job.created_at)}</td>
+                <td class="data-table__mono">${formatNumber(job.params.f_e, 0)}</td>
+                <td>
+                    <span class="status status--${job.status}" data-status>${status}</span>
+                    ${job.outdated ? '<span class="tag-outdated" data-outdated title="The model has changed since this job ran">outdated</span>' : ''}
+                </td>
+                <td>
+                    <div class="progress" title="${percent}%"><div class="progress__bar" style="width:${percent}%"></div></div>
+                </td>
+                <td>
+                    <button type="button" class="btn btn--ghost btn--sm" data-action="view" data-id="${job.id}">View</button>
+                    ${active
+                        ? `<button type="button" class="btn btn--danger btn--sm" data-action="cancel" data-id="${job.id}">Cancel</button>`
+                        : `<button type="button" class="btn btn--ghost btn--sm" data-action="rerun" data-id="${job.id}">Run again</button>`}
+                </td>
+            </tr>`;
+    }).join('');
+}
+
+async function onJobAction(event) {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = Number(button.dataset.id);
+    if (button.dataset.action === 'view') {
+        select(id);
+    } else if (button.dataset.action === 'rerun') {
+        button.disabled = true;
+        try {
+            const job = await apiPost(`/api/jobs/${id}/rerun`);
+            showToast(`Job ${job.id} queued: job ${id} again, with the current model.`);
+            selectedId = job.id;
+            shownResultFor = null;
+        } catch (e) {
+            showToast(`Could not run it again: ${e.message}`, 'error');
+        }
+        await refreshJobs();
+    } else {
+        button.disabled = true;
+        try {
+            await apiPost(`/api/jobs/${id}/cancel`);
+        } catch (e) {
+            showToast(`Could not cancel: ${e.message}`, 'error');
+        }
+        await refreshJobs();
+    }
+}
+
+function select(id) {
+    selectedId = id;
+    renderJobs();
+    showSelected();
+}
+
+// ---------------------------------------------------------------------------
+// The selected job's result
+// ---------------------------------------------------------------------------
+
+async function showSelected() {
+    const job = jobs.find(j => j.id === selectedId);
+    if (!job) return;
+    // Only redraw when the job has moved on: this runs on every poll
+    const key = `${job.id}:${job.status}:${job.outdated}`;
+    if (key === shownResultFor) return;
+    shownResultFor = key;
+
+    document.getElementById('result-section').classList.remove('hidden');
+    document.getElementById('result-title').textContent = `Job #${job.id}`;
+    const message = document.getElementById('result-message');
+    const content = document.getElementById('result-content');
+
+    if (job.status !== 'succeeded') {
+        content.classList.add('hidden');
+        message.classList.remove('hidden');
+        message.textContent = {
+            queued: 'Waiting for the worker. Jobs run one at a time.',
+            running: 'Running… the result appears here when it is done.',
+            cancelled: 'This job was cancelled before it finished.',
+            failed: `This job failed: ${job.error || 'unknown error'}`,
+        }[job.status];
+        return;
+    }
+
+    let full;
+    try {
+        full = await apiGet(`/api/jobs/${job.id}`);
+    } catch (e) {
+        shownResultFor = null;
+        message.classList.remove('hidden');
+        message.textContent = `Could not load the result: ${e.message}`;
+        return;
+    }
+    if (selectedId !== job.id) return;   // another job was selected meanwhile
+    currentResult = full.result;
+    message.classList.add('hidden');
+    content.classList.remove('hidden');
+    document.getElementById('result-outdated').classList.toggle('hidden', !full.outdated);
+    const p = full.provenance;
+    document.getElementById('result-provenance').textContent = p
+        ? `Model ${p.fingerprint} · numpy ${p.numpy} · seed ${full.params.seed}` + (p.commit ? ` · commit ${p.commit.slice(0, 7)}` : '')
+        : 'No record of the model version that produced this result.';
+
+    const slider = document.getElementById('in-time');
+    slider.max = currentResult.checkpoints.length - 1;
+    slider.value = slider.max;
+    renderSummary(currentResult);
+    renderChart();
+}
+
+function renderSummary(result) {
+    const slope = result.slope;
+    document.getElementById('sum-beta').textContent = slope ? formatNumber(slope.beta, 2) : '–';
+    document.getElementById('sum-beta-theory').textContent = slope ? formatNumber(slope.beta_analytic, 2) : '–';
+    document.getElementById('sum-saturation').textContent = `${formatNumber(result.model.saturation_fraction * 100, 1)}%`;
+    const ratio = result.final_ratio[0];
+    document.getElementById('sum-ratio').textContent = ratio === null ? '–' : formatNumber(ratio, 2);
+}
+
+function renderChart() {
+    if (!currentResult) return;
+    const r = currentResult;
+    const i = Number(document.getElementById('in-time').value);
+    document.getElementById('time-value').textContent = `X = ${r.checkpoints[i].toFixed(2)}`;
+    const positive = values => values.map(v => (v && v > 0 ? v : null));
+    Plotly.newPlot('chart-sfd', [
+        {
+            x: r.radii, y: positive(r.production[i]), mode: 'lines', type: 'scatter',
+            name: 'Craters produced', line: { color: '#8b95a7', dash: 'dot' },
+            hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
+        },
+        {
+            x: r.radii, y: r.geometric_saturation, mode: 'lines', type: 'scatter',
+            name: 'Geometric saturation', line: { color: '#f2c66d', dash: 'dash', width: 1 },
+            hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
+        },
+        {
+            x: r.radii, y: r.equilibrium, mode: 'lines', type: 'scatter',
+            name: 'Equilibrium, theory (all sizes)', line: { color: '#a78bfa', dash: 'dash' },
+            hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
+        },
+        {
+            x: r.radii, y: positive(r.equilibrium_in_range), mode: 'lines', type: 'scatter',
+            name: 'Equilibrium, theory (simulated sizes)', line: { color: '#a78bfa' },
+            hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
+        },
+        {
+            x: r.radii, y: positive(r.density_mean[i]), mode: 'markers', type: 'scatter',
+            name: 'Countable craters, simulated',
+            marker: { color: '#67d4e8', size: 8 },
+            error_y: { type: 'data', array: r.density_sd[i], thickness: 1, width: 0, color: '#67d4e8' },
+            hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
+        },
+    ], {
+        ...PLOTLY_LAYOUT_DEFAULTS,
+        xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater radius r (m)', type: 'log' },
+        yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Craters larger than r, per m²', type: 'log', exponentformat: 'power' },
+        legend: { orientation: 'h', y: -0.25 },
+    }, PLOTLY_CONFIG);
+}
+</script>
+</body>
+</html>

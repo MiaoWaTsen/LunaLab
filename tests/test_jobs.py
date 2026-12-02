@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
 from backend.api import app
-from backend.job_types import JOB_TYPES, InferenceBatchParams
+from backend.job_types import JOB_TYPES, EquilibriumParams, InferenceBatchParams
 from backend.jobs import JobType, Worker, run_next_job
 from database import jobs as queue
 
@@ -490,6 +490,71 @@ def test_inference_batch_is_reproducible(db):
 def test_inference_batch_rejects_bad_params(params):
     with pytest.raises(ValidationError):
         InferenceBatchParams.model_validate(params)
+
+
+# ---------------------------------------------------------------------------
+# The crater_equilibrium job type
+# ---------------------------------------------------------------------------
+
+SMALL_EQUILIBRIUM = {"size": 500.0, "runs": 2}
+
+
+def test_crater_equilibrium_reaches_the_apollo_15_equilibrium(db):
+    submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
+    job = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+
+    assert job["status"] == "succeeded", job["error"]
+    result = job["result"]
+    model = result["model"]
+    # Calibrated to Apollo 15: 2.2 % of geometric saturation, slope 2 for all sizes
+    assert model["n_eq1"] == pytest.approx(0.0084, rel=1e-6)
+    assert model["beta"] == pytest.approx(2.0)
+    assert len(result["produced"]) == 2
+    n_times, n_radii = len(result["checkpoints"]), len(result["radii"])
+    assert result["checkpoints"][-1] == pytest.approx(1.0)
+    assert len(result["density_mean"]) == len(result["density_sd"]) == len(result["production"]) == n_times
+    assert all(len(row) == n_radii for row in result["density_mean"])
+    # The smallest craters: production keeps rising, countable craters stay at equilibrium
+    production, density = result["production"], result["density_mean"]
+    assert production[-1][0] == pytest.approx(2 * production[9][0])
+    assert density[-1][0] < 1.3 * density[9][0]
+    # Single runs scatter widely (a large crater now and then erases many small ones at
+    # once); tests/test_equilibrium.py checks the average against theory
+    assert 0.3 < result["final_ratio"][0] < 2.5
+    assert result["settled"][0] and result["lifetime"][0] < 0.2
+
+
+def test_crater_equilibrium_is_reproducible(db):
+    submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
+    submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
+    first = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    second = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    assert first["result"] == second["result"]
+
+
+def test_crater_equilibrium_reports_progress_across_runs(db):
+    seen = []
+
+    class Ctx:
+        def progress(self, fraction):
+            seen.append(fraction)
+
+    JOB_TYPES["crater_equilibrium"].run(EquilibriumParams(size=500.0, runs=2), Ctx())
+    assert seen[0] == 0.0 and seen[-1] == 1.0
+    assert seen == sorted(seen)
+    assert any(0.4 < f < 0.6 for f in seen)   # the first run ends half-way
+
+
+@pytest.mark.parametrize("params, message", [
+    ({"size": 200.0, "f_e": 20.0}, "too small"),
+    ({"f_e": 5.0, "k_d1": 0.5}, "outright"),
+    ({"runs": 10, "r_min": 2.0}, "limit"),
+    ({"f_e": 3.0}, None),
+    ({"x_end": 0.0}, None),
+])
+def test_crater_equilibrium_rejects_bad_params(params, message):
+    with pytest.raises(ValidationError, match=message):
+        EquilibriumParams.model_validate(params)
 
 
 # ---------------------------------------------------------------------------

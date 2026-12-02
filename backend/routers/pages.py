@@ -67,6 +67,11 @@ def serve_surface_age():
     return _page("surface-age.html")
 
 
+@router.get("/equilibrium")
+def serve_equilibrium():
+    return _page("equilibrium.html")
+
+
 @router.get("/login")
 def serve_login():
     return _page("login.html")
