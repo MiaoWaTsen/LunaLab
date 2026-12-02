@@ -6,3 +6,6 @@ __pycache__/
 lunalab.db
 mutants/
 .coverage
+
+# Minton et al. (2019), kept locally for reference, not redistributed
+/1-s2.0-S0019103517308370-main.pdf
