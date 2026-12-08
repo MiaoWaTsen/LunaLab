@@ -40,7 +40,10 @@ degradation model of Minton et al. (2019), two ways:
    more when the range of sizes is wider: the analytical model counts a
    dose of K_d/K_v as that fraction of a crater lost, but a crater is only
    lost when its K crosses K_v, and whatever the last dose overshoots by is
-   wasted, so real craters outlive the average.
+   wasted, so real craters outlive the average.  Treating the crossing as a
+   first passage gives the factor in closed form
+   (EquilibriumModel.discreteness_factor): 1.26 for η = 3.2, ψ = 2 with an
+   unlimited range of sizes.
 
 Units: lengths in metres, densities per m², time as the dimensionless
 X = accumulated craters / present-day craters (Hirabayashi et al. 2017),
@@ -147,6 +150,27 @@ class EquilibriumModel:
         eta, psi = self.eta, self.psi
         return ((eta - 2.0) * (psi + 2.0 - eta) / (math.pi * self.f_e ** 2 * psi * self.beta)
                 * (self.k_v1 / self.k_d1) ** ((eta - 2.0) / psi))
+
+    @property
+    def discreteness_factor(self) -> float:
+        """
+        How many more craters survive when wear comes in discrete doses.
+
+        The analytical model wears a crater at the mean rate k', so it lives
+        1/k'.  Really its K is a sum of doses whose sizes, relative to K_v,
+        follow P(dose > x) ∝ x^-a with a = (η−2)/ψ (doses above K_v erase it
+        outright).  K crosses K_v at the first passage of that jump process,
+        and for 0 < a < 1, with doses from vanishingly small to unbounded,
+
+            E[lifetime] · k' = sin(πa) / (πa (1−a)) = 1 / (Γ(1+a) Γ(2−a)),
+
+        so every equilibrium density, n_eq,1 included, is this factor higher;
+        β is unchanged.  It is 1 at a → 0 and a → 1, at most 4/π (a = ½), and
+        1.26 for the Apollo 15 production (η = 3.2, ψ = 2).  A finite range of
+        crater sizes truncates the doses and gives less.
+        """
+        a = (self.eta - 2.0) / self.psi
+        return 1.0 / (math.gamma(1.0 + a) * math.gamma(2.0 - a))
 
     def equilibrium(self, r):
         """Analytical equilibrium cumulative density of countable craters > r, per m²."""

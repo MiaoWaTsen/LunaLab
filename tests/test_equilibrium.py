@@ -78,6 +78,40 @@ def test_onset_moves_to_larger_craters_with_time():
     assert PAPER.onset(5.0) < PAPER.onset(50.0) < PAPER.onset(500.0)
 
 
+def test_discreteness_factor_limits():
+    # 1 at both ends of 0 < a < 1, symmetric about a = 1/2, where it peaks at 4/pi
+    assert EquilibriumModel(eta=2.001).discreteness_factor == pytest.approx(1.0, abs=0.002)
+    assert EquilibriumModel(eta=3.999).discreteness_factor == pytest.approx(1.0, abs=0.002)
+    assert EquilibriumModel(eta=3.0).discreteness_factor == pytest.approx(4 / np.pi)
+    assert (EquilibriumModel(eta=2.8).discreteness_factor
+            == pytest.approx(EquilibriumModel(eta=3.2).discreteness_factor))
+    assert PAPER.discreteness_factor == pytest.approx(1.2614, abs=1e-4)
+
+
+@pytest.mark.parametrize("a", [0.3, 0.6])
+def test_discreteness_factor_is_the_mean_first_passage_time(a):
+    # K_v = 1; doses >= eps with P(> x) = (x/eps)^-a, at rate eps^-a, so the
+    # mean-field loss rate is 1/(1-a); doses below eps become a steady drift
+    rng = np.random.default_rng(3)
+    eps, n = 1e-3, 40_000
+    drift = a / (1 - a) * eps ** (1 - a)
+    k = np.zeros(n)
+    t = np.zeros(n)
+    alive = np.ones(n, dtype=bool)
+    while alive.any():
+        i = np.flatnonzero(alive)
+        dt = rng.exponential(eps ** a, i.size)
+        crossed = k[i] + drift * dt >= 1
+        t[i] += np.where(crossed, (1 - k[i]) / drift, dt)
+        k[i] += drift * dt
+        alive[i[crossed]] = False
+        j = i[~crossed]
+        k[j] += eps * rng.random(j.size) ** (-1 / a)
+        alive[j[k[j] >= 1]] = False
+    model = EquilibriumModel(eta=2.0 + 2.0 * a)
+    assert t.mean() / (1 - a) == pytest.approx(model.discreteness_factor, rel=0.01)
+
+
 def test_model_rejects_parameters_where_the_integrals_diverge():
     with pytest.raises(ValueError):
         EquilibriumModel(eta=1.8)
