@@ -13,6 +13,8 @@ import pytest
 from simulation.equilibrium import (
     GEOMETRIC_SATURATION_1,
     EquilibriumModel,
+    _Grid,
+    expected_crater_count,
     fit_slope,
     simulate,
     visibility_coefficient,
@@ -131,6 +133,84 @@ def test_simulation_is_reproducible_with_a_seed():
     assert a.produced == b.produced
     np.testing.assert_array_equal(a.counts, b.counts)
 
+
+def brute_force_simulation(model, size, r_min, x_end=1.0, n_checkpoints=20, seed=0):
+    """
+    simulate() as first written: every new crater checks every crater on the
+    surface.  Slow, O(craters x surface), but plainly right; simulate() must
+    give exactly the same numbers, bit for bit.
+    """
+    r_max = size / (2.0 * model.f_e)
+    rng = np.random.default_rng(seed)
+    n = int(rng.poisson(expected_crater_count(model, size, r_min, r_max, x_end)))
+    u = rng.uniform(0.0, 1.0, n)
+    a, b = r_min ** -model.eta, r_max ** -model.eta
+    new_r = (a - u * (a - b)) ** (-1.0 / model.eta)
+    new_x = rng.uniform(0.0, size, n)
+    new_y = rng.uniform(0.0, size, n)
+    formed = np.sort(rng.uniform(0.0, x_end, n))
+    background = model.background_rate(r_min)
+    radii = np.geomspace(r_min, r_max / 2.0, 12)
+    checkpoints = np.linspace(0.0, x_end, n_checkpoints + 1)[1:]
+    counts = np.zeros((len(checkpoints), len(radii)), dtype=int)
+    craters = []  # [x, y, r, K, formed, K_v]
+    c = 0
+
+    def countable(crater, x_now):
+        return crater[3] + background * (x_now - crater[4]) < crater[5]
+
+    for j in range(n):
+        while c < len(checkpoints) and formed[j] > checkpoints[c]:
+            craters = [cr for cr in craters if countable(cr, checkpoints[c])]
+            counts[c] = [sum(cr[2] > r for cr in craters) for r in radii]
+            c += 1
+        for cr in craters:
+            dx, dy = abs(cr[0] - new_x[j]), abs(cr[1] - new_y[j])
+            dx, dy = min(dx, size - dx), min(dy, size - dy)
+            if dx * dx + dy * dy < (model.f_e * new_r[j]) ** 2:
+                cr[3] += model.degradation(new_r[j])
+        craters = [cr for cr in craters if countable(cr, formed[j])]
+        craters.append([new_x[j], new_y[j], new_r[j], 0.0, formed[j], model.visibility(new_r[j])])
+    while c < len(checkpoints):
+        craters = [cr for cr in craters if countable(cr, checkpoints[c])]
+        counts[c] = [sum(cr[2] > r for cr in craters) for r in radii]
+        c += 1
+    survivors_r = np.array([cr[2] for cr in craters])
+    survivors_k = np.array([cr[3] + background * (x_end - cr[4]) for cr in craters])
+    return n, counts, survivors_r, survivors_k
+
+
+@pytest.mark.parametrize("f_e, size, seed", [(4.0, 300.0, 0), (5.0, 400.0, 1), (10.0, 400.0, 2), (20.0, 600.0, 3)])
+def test_simulation_matches_the_brute_force_exactly(f_e, size, seed):
+    # The cell grid only skips craters too far away to be worn; nothing else changes
+    model = EquilibriumModel.calibrated(f_e=f_e)
+    n, counts, survivors_r, survivors_k = brute_force_simulation(model, size, 5.0, seed=seed)
+    run = simulate(model, size=size, r_min=5.0, seed=seed)
+    assert run.produced == n
+    np.testing.assert_array_equal(run.counts, counts)
+    np.testing.assert_array_equal(run.survivors_r, survivors_r)
+    np.testing.assert_array_equal(run.survivors_k, survivors_k)
+
+
+@pytest.mark.parametrize("cell", [7.0, 25.0, 1000.0])
+def test_grid_finds_every_point_within_reach_across_the_periodic_edge(cell):
+    size = 500.0
+    rng = np.random.default_rng(0)
+    xs, ys = rng.uniform(0.0, size, 3000), rng.uniform(0.0, size, 3000)
+    xs[:4], ys[:4] = [0.0, size - 1e-9, 0.0, 250.0], [0.0, size - 1e-9, size - 1e-9, 0.0]
+    grid = _Grid(size, cell)
+    for i in range(len(xs)):
+        grid.add(i, xs[i], ys[i])
+    queries = [(0.5, 0.5, 30.0), (size - 0.5, 250.0, 60.0), (250.0, 250.0, 240.0), (10.0, 490.0, 5.0)]
+    queries += [(x, y, r) for x, y, r in zip(rng.uniform(0, size, 50), rng.uniform(0, size, 50),
+                                             rng.uniform(1.0, 200.0, 50))]
+    for x, y, reach in queries:
+        dx, dy = np.abs(xs - x), np.abs(ys - y)
+        dx, dy = np.minimum(dx, size - dx), np.minimum(dy, size - dy)
+        within = set(np.flatnonzero(dx * dx + dy * dy < reach * reach).tolist())
+        found = grid.near(x, y, reach).tolist()
+        assert len(found) == len(set(found))  # no cell visited twice
+        assert within <= set(found)
 
 def test_simulation_rejects_unsafe_setups():
     with pytest.raises(ValueError, match="size / \\(2 f_e\\)"):

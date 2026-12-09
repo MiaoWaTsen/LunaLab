@@ -268,6 +268,61 @@ def expected_crater_count(model: EquilibriumModel, size: float, r_min: float, r_
     return size ** 2 * float(model.production(r_min, x_end) - model.production(r_max, x_end))
 
 
+
+class _Grid:
+    """
+    Crater ids by position, in square cells of a periodic square.
+
+    A new crater only wears craters within f_e r of it; the cells let it look
+    at those instead of at every crater on the surface, so the time per crater
+    stays the same as the square grows.  Removed craters are left in their
+    cells (callers filter them out) until rebuild() drops them.
+    """
+
+    MAX_CELLS = 256  # per side
+
+    def __init__(self, size: float, cell: float):
+        self.size = size
+        self.n = max(1, min(self.MAX_CELLS, int(size // cell)))
+        self.cell = size / self.n
+        self.cells: list[list[int]] = [[] for _ in range(self.n * self.n)]
+        self.stored = 0
+        self.dead = 0
+
+    def _index(self, x: float) -> int:
+        # min() guards against x / cell rounding up to n at x just below size
+        return min(int(x / self.cell), self.n - 1)
+
+    def add(self, i: int, x: float, y: float) -> None:
+        self.cells[self._index(y) * self.n + self._index(x)].append(i)
+        self.stored += 1
+
+    def near(self, x: float, y: float, reach: float) -> np.ndarray:
+        """Ids in every cell that a circle of radius `reach` around (x, y) can touch."""
+        k = math.ceil(reach / self.cell)
+        if 2 * k + 1 >= self.n:
+            rows = cols = range(self.n)
+        else:
+            cx, cy = self._index(x), self._index(y)
+            cols = [(cx + d) % self.n for d in range(-k, k + 1)]
+            rows = [(cy + d) % self.n for d in range(-k, k + 1)]
+        found: list[int] = []
+        for row in rows:
+            base = row * self.n
+            for col in cols:
+                found += self.cells[base + col]
+        return np.array(found, dtype=np.intp)
+
+    def rebuild(self, ids: np.ndarray, xs: np.ndarray, ys: np.ndarray) -> None:
+        """Keep only `ids` (ascending), each in its cell."""
+        self.cells = [[] for _ in range(self.n * self.n)]
+        cols = np.minimum((xs[ids] / self.cell).astype(np.intp), self.n - 1)
+        rows = np.minimum((ys[ids] / self.cell).astype(np.intp), self.n - 1)
+        for i, c in zip(ids.tolist(), (rows * self.n + cols).tolist()):
+            self.cells[c].append(i)
+        self.stored = len(ids)
+        self.dead = 0
+
 def simulate(
     model: EquilibriumModel = EquilibriumModel(),
     size: float = 1000.0,
@@ -325,62 +380,62 @@ def simulate(
     checkpoints = np.linspace(0.0, x_end, n_checkpoints + 1)[1:]
     counts = np.zeros((len(checkpoints), len(radii)), dtype=int)
 
-    # Countable craters; K excludes the background, which every crater gets
-    # at the same rate: a crater formed at X has K_total = K + background (X_now - X).
-    cap = 1024
-    xs, ys, rs = np.empty(cap), np.empty(cap), np.empty(cap)
-    ks, born, limit = np.empty(cap), np.empty(cap), np.empty(cap)
-    alive = 0
+    # Crater j is row j of these arrays; K excludes the background, which every
+    # crater gets at the same rate: a crater formed at X has
+    # K_total = K + background (X_now - X).  Existing craters never act on one
+    # another, only new craters act on them, so a crater's fate depends on its
+    # own K alone and the order in which it is removed does not matter.
+    ks = np.zeros(n)
+    limit = model.visibility(new_r)
+    alive = np.zeros(n, dtype=bool)
+    grid = _Grid(size, model.f_e * r_min)
     next_checkpoint = 0
 
-    def snapshot(x_now: float, alive: int) -> int:
+    def snapshot(x_now: float, placed: int) -> None:
         """Drop craters the background has worn out, then tabulate."""
         nonlocal next_checkpoint
-        keep = ks[:alive] + background * (x_now - born[:alive]) < limit[:alive]
-        alive = _compact(keep, alive)
-        counts[next_checkpoint] = (rs[:alive, None] > radii[None, :]).sum(axis=0)
+        ids = np.flatnonzero(alive[:placed])
+        worn = ks[ids] + background * (x_now - formed[ids]) >= limit[ids]
+        alive[ids[worn]] = False
+        ids = ids[~worn]
+        counts[next_checkpoint] = (new_r[ids, None] > radii[None, :]).sum(axis=0)
+        grid.rebuild(ids, new_x, new_y)
         next_checkpoint += 1
-        return alive
-
-    def _compact(keep: np.ndarray, alive: int) -> int:
-        m = int(keep.sum())
-        for arr in (xs, ys, rs, ks, born, limit):
-            arr[:m] = arr[:alive][keep]
-        return m
 
     for j in range(n):
         if progress is not None and j % _PROGRESS_EVERY == 0:
             progress(j / n)
         while next_checkpoint < len(checkpoints) and formed[j] > checkpoints[next_checkpoint]:
-            alive = snapshot(checkpoints[next_checkpoint], alive)
-        if alive:
-            dx = np.abs(xs[:alive] - new_x[j])
-            dy = np.abs(ys[:alive] - new_y[j])
+            snapshot(checkpoints[next_checkpoint], j)
+        ids = grid.near(new_x[j], new_y[j], model.f_e * new_r[j])
+        if ids.size:
+            ids = ids[alive[ids]]
+            dx = np.abs(new_x[ids] - new_x[j])
+            dy = np.abs(new_y[ids] - new_y[j])
             dx = np.minimum(dx, size - dx)
             dy = np.minimum(dy, size - dy)
-            hit = dx * dx + dy * dy < reach2[j]
-            if hit.any():
-                ks[:alive][hit] += new_k[j]
-                worn = ks[:alive] + background * (formed[j] - born[:alive]) >= limit[:alive]
-                if worn.any():
-                    alive = _compact(~worn, alive)
-        if alive == len(xs):
-            cap = 2 * len(xs)
-            xs, ys, rs, ks, born, limit = (np.resize(arr, cap) for arr in (xs, ys, rs, ks, born, limit))
-        xs[alive], ys[alive], rs[alive] = new_x[j], new_y[j], new_r[j]
-        ks[alive], born[alive] = 0.0, formed[j]
-        limit[alive] = model.visibility(new_r[j])
-        alive += 1
+            hit = ids[dx * dx + dy * dy < reach2[j]]
+            if hit.size:
+                ks[hit] += new_k[j]
+                worn = ks[hit] + background * (formed[j] - formed[hit]) >= limit[hit]
+                alive[hit[worn]] = False
+                grid.dead += int(worn.sum())
+        alive[j] = True
+        grid.add(j, new_x[j], new_y[j])
+        if grid.dead > grid.stored // 2 + 1000:
+            # Removed craters stay in the cells until a rebuild; keep them few
+            grid.rebuild(np.flatnonzero(alive[:j + 1]), new_x, new_y)
     while next_checkpoint < len(checkpoints):
-        alive = snapshot(checkpoints[next_checkpoint], alive)
+        snapshot(checkpoints[next_checkpoint], n)
 
     if progress is not None:
         progress(1.0)
-    final_k = ks[:alive] + background * (x_end - born[:alive])
+    ids = np.flatnonzero(alive)
+    final_k = ks[ids] + background * (x_end - formed[ids])
     return EquilibriumRun(
         model=model, size=size, r_min=r_min, r_max=r_max, x_end=x_end,
         checkpoints=checkpoints, radii=radii, counts=counts, produced=n,
-        survivors_r=rs[:alive].copy(), survivors_k=final_k, seed=seed,
+        survivors_r=new_r[ids], survivors_k=final_k, seed=seed,
     )
 
 
