@@ -45,6 +45,18 @@ degradation model of Minton et al. (2019), two ways:
    (EquilibriumModel.discreteness_factor): 1.26 for η = 3.2, ψ = 2 with an
    unlimited range of sizes.
 
+3. The exact expectation of the Monte Carlo (expected_counts).  Old craters
+   never act on one another, so each one's K is on its own a compound Poisson
+   process: doses K_d(r̄) from new craters covering it, at a rate that does
+   not depend on its size, plus the steady background.  The expected count
+   is then the production integrated against E[min(lifetime, X)], found by
+   simulating that one-dimensional process.  It holds for any dose size, for
+   the finite range [r_min, r_max] and for a finite exposure X, with no
+   averaging over space, so the Monte Carlo must match it within its noise;
+   tests/test_equilibrium.py checks that.  (Before X ≈ 1 the largest craters
+   are not yet in equilibrium: at f_e = 10 on a 2000 m square, counts at
+   r_max/2 are about 20 % below their long-run value.)
+
 Units: lengths in metres, densities per m², time as the dimensionless
 X = accumulated craters / present-day craters (Hirabayashi et al. 2017),
 X = 1 being the present.
@@ -268,6 +280,76 @@ def expected_crater_count(model: EquilibriumModel, size: float, r_min: float, r_
     return size ** 2 * float(model.production(r_min, x_end) - model.production(r_max, x_end))
 
 
+
+
+def _capped_lifetimes(model: EquilibriumModel, r: float, r_min: float, r_max: float,
+                      horizons, paths: int, rng: np.random.Generator) -> np.ndarray:
+    """
+    E[min(L, X)] for each X in `horizons`, L the time a crater of radius r
+    formed at X = 0 stays countable in simulate(): doses from new craters in
+    [r_min, r_max] covering its centre, plus the background, until K ≥ K_v(r).
+    """
+    eta = model.eta
+    a, b = r_min ** (2.0 - eta), r_max ** (2.0 - eta)
+    # New craters whose circle π (f_e r̄)² covers a given point, per unit X
+    rate = math.pi * model.f_e ** 2 * eta * model.n_p1 * (a - b) / (eta - 2.0)
+    background = model.background_rate(r_min)
+    k_v = float(model.visibility(r))
+    x_end = float(max(horizons))
+    t = np.zeros(paths)
+    k = np.zeros(paths)                 # doses only; the background is background * t
+    death = np.full(paths, np.inf)
+    active = np.arange(paths)
+    while active.size:
+        t_next = t[active] + rng.exponential(1.0 / rate, active.size)
+        # The background alone may carry K over K_v before the next dose
+        t_cross = (k_v - k[active]) / background
+        crossed = t_cross <= t_next
+        death[active[crossed]] = t_cross[crossed]
+        going = ~crossed & (t_next < x_end)
+        active = active[going]
+        t[active] = t_next[going]
+        u = rng.uniform(0.0, 1.0, active.size)
+        # Covering craters' radii: production r̄^(-η-1) weighted by area r̄², by inverse CDF
+        k[active] += model.degradation((a - u * (a - b)) ** (1.0 / (2.0 - eta)))
+        worn = k[active] + background * t[active] >= k_v
+        death[active[worn]] = t[active[worn]]
+        active = active[~worn]
+    return np.array([np.minimum(death, x).mean() for x in horizons])
+
+
+def expected_counts(model: EquilibriumModel, size: float, r_min: float, r_max: float,
+                    radii, checkpoints, paths: int = 20_000, grid_points: int = 90,
+                    seed: int = 0) -> np.ndarray:
+    """
+    Expected EquilibriumRun.counts of simulate() with the same arguments,
+    shape (checkpoints, radii): countable craters > radii[j] at checkpoints[i].
+
+    A crater of radius r' formed at X_f is countable at X with probability
+    S(r', X − X_f), so its expected count at X is the production rate times
+    ∫₀^X S dτ = E[min(L, X)], integrated over r' in [r, r_max].  The lifetimes
+    come from `paths` simulated histories at each of `grid_points` radii; with
+    the defaults the result has about 0.1 % noise of its own.
+    """
+    radii = np.atleast_1d(np.asarray(radii, dtype=float))
+    checkpoints = np.atleast_1d(np.asarray(checkpoints, dtype=float))
+    rng = np.random.default_rng(seed)
+    grid = np.geomspace(r_min, r_max, grid_points)
+    lifetimes = np.array([_capped_lifetimes(model, r, r_min, r_max, checkpoints, paths, rng)
+                          for r in grid])
+    # Craters formed per m² per unit X per ln r', times E[min(L, X)]: shape (grid, checkpoints)
+    integrand = model.eta * model.n_p1 * grid[:, None] ** -model.eta * lifetimes
+    log_grid = np.log(grid)
+    out = np.zeros((len(checkpoints), len(radii)))
+    for j, r in enumerate(radii):
+        if r >= r_max:
+            continue
+        r = max(r, r_min)
+        above = grid > r
+        at_r = [np.interp(math.log(r), log_grid, integrand[:, i]) for i in range(len(checkpoints))]
+        out[:, j] = np.trapezoid(np.vstack([at_r, integrand[above]]),
+                                 np.concatenate([[math.log(r)], log_grid[above]]), axis=0)
+    return out * size ** 2
 
 class _Grid:
     """

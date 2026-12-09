@@ -7,6 +7,8 @@ where the two should agree closely and in the one where the simulation is
 known to keep a few more craters (see the module docstring).
 """
 
+import functools
+
 import numpy as np
 import pytest
 
@@ -14,6 +16,7 @@ from simulation.equilibrium import (
     GEOMETRIC_SATURATION_1,
     EquilibriumModel,
     _Grid,
+    expected_counts,
     expected_crater_count,
     fit_slope,
     simulate,
@@ -257,3 +260,57 @@ def test_simulation_keeps_more_craters_when_doses_are_large():
     beta, _ = fit_slope(run.radii, density, 3.0, 20.0)
     assert beta == pytest.approx(2.0, abs=0.15)
     assert density[0] < GEOMETRIC_SATURATION_1 * run.radii[0] ** -2 * 0.1
+
+
+# ---------------------------------------------------------------------------
+# Exact expectation of the Monte Carlo
+# ---------------------------------------------------------------------------
+
+def test_expected_counts_are_the_production_before_any_wear():
+    # At X = 1e-4 almost nothing has been worn away yet: every crater formed still counts
+    model = EquilibriumModel.calibrated(f_e=10.0)
+    radii = np.array([5.0, 10.0, 20.0])
+    expected = expected_counts(model, 1000.0, 5.0, 50.0, radii, [1e-4], paths=2000, grid_points=40)[0]
+    produced = (model.production(radii, 1e-4) - model.production(50.0, 1e-4)) * 1000.0 ** 2
+    np.testing.assert_allclose(expected, produced, rtol=0.01)
+
+
+SEEDS = 40
+EXPECTATION_CASES = {
+    # many small doses: the analytical model is close here too
+    "small doses": (EquilibriumModel.calibrated(f_e=10.0), 400.0, 5.0),
+    # large doses: the analytical model is off by many standard errors
+    "large doses": (EquilibriumModel(f_e=3.0, k_d1=0.15), 300.0, 3.0),
+}
+
+
+@functools.cache
+def ensemble(case):
+    model, size, r_min = EXPECTATION_CASES[case]
+    return [simulate(model, size=size, r_min=r_min, seed=s) for s in range(SEEDS)]
+
+
+@pytest.mark.parametrize("case", EXPECTATION_CASES)
+def test_simulation_matches_its_exact_expectation(case):
+    model, size, r_min = EXPECTATION_CASES[case]
+    runs = ensemble(case)
+    first = runs[0]
+    expected = expected_counts(model, size, r_min, first.r_max, first.radii, first.checkpoints,
+                               paths=4000, grid_points=40)
+    for i in (len(first.checkpoints) // 2, -1):  # halfway and at the end
+        counts = np.array([run.counts[i] for run in runs], dtype=float)
+        mean = counts.mean(axis=0)
+        standard_error = counts.std(axis=0, ddof=1) / np.sqrt(SEEDS)
+        z = (mean - expected[i]) / standard_error
+        assert np.all(np.abs(z) < 3.0), z
+
+
+def test_exact_expectation_is_stricter_than_the_analytical_model():
+    # The same check against the mean-field prediction fails by far in the large-dose case,
+    # so the test above would notice errors of that size
+    model, size, _ = EXPECTATION_CASES["large doses"]
+    runs = ensemble("large doses")
+    counts = np.array([run.counts[-1] for run in runs], dtype=float)
+    standard_error = counts.std(axis=0, ddof=1) / np.sqrt(SEEDS)
+    mean_field = model.equilibrium_in_range(runs[0].radii, 0.0, runs[0].r_max) * size ** 2
+    assert (counts.mean(axis=0)[0] - mean_field[0]) / standard_error[0] > 5.0
