@@ -102,6 +102,7 @@ LunaLab/
 │   └── textures/            # Moon colour and normal maps
 │
 ├── scripts/
+│   ├── audit_imports.py     # Lists imports that cross the architecture rings, and which way
 │   └── build_crater_data.py # Rebuilds simulation/data/ from the source catalogues
 │
 ├── tests/                   # Automated tests (pytest)
