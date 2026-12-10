@@ -3,18 +3,18 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
+from backend.deps import get_surface_provider
 from simulation.lunar_ephemeris import moon_illumination
-from terrain.lunar_surface import get_surface_provider
+from terrain.lunar_surface import LunarSurfaceProvider
 
 router = APIRouter(prefix="/api/moon", tags=["moon"])
 
 
 @router.get("/elevation")
-def get_moon_elevation(lat: float, lon: float):
+def get_moon_elevation(lat: float, lon: float, provider: LunarSurfaceProvider = Depends(get_surface_provider)):
     """Surface elevation (m, relative to the 1737.4 km sphere) at a coordinate."""
-    provider = get_surface_provider()
     try:
         elevation = provider.get_elevation(lat, lon)
     except ValueError as e:
@@ -50,9 +50,8 @@ def get_moon_illumination(at: Optional[datetime] = None):
 
 
 @router.get("/terrain-texture")
-def get_moon_terrain_texture():
+def get_moon_terrain_texture(provider: LunarSurfaceProvider = Depends(get_surface_provider)):
     """Return an 8-bit raw displacement map for 3D sphere visualization."""
-    provider = get_surface_provider()
     # Fixed resolution 1024x512 for Three.js
     tex = provider.get_terrain_texture(1024, 512)
     return Response(content=tex.tobytes(), media_type="application/octet-stream")

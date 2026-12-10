@@ -2,21 +2,17 @@
 Use cases shared by more than one router.
 
 Routers translate HTTP to and from these functions; the functions
-orchestrate the simulation, terrain and database modules.
+orchestrate the simulation and terrain modules.  Storage, elevation data and
+the time come in as arguments (backend/ports.py, terrain.lunar_surface): this
+module imports no database code, so a test can hand it fakes.
 """
 
 import json
-from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
 from backend.schemas import SimulationRequest, SimulationResponse
-from database.models import (
-    add_user_xp,
-    count_user_experiments_since,
-    get_experiment,
-    save_experiment,
-)
+from backend.ports import Clock, ExperimentStore, utc_now
 from simulation.crater_model import (
     DEFAULT_IMPACTOR_DENSITY,
     LUNAR_GRAVITY,
@@ -26,7 +22,7 @@ from simulation.crater_model import (
     classify_crater,
     run_simulation,
 )
-from terrain.lunar_surface import get_surface_provider
+from terrain.lunar_surface import LunarSurfaceProvider
 
 # Posterior draws per inference.  The reported percentiles are computed from
 # these draws, so every caller must use the same number to get the same answer.
@@ -42,8 +38,8 @@ def can_access(exp: dict, user: dict) -> bool:
     return exp.get("user_id") is None or exp["user_id"] == user["id"]
 
 
-def get_owned_experiment(experiment_id: int, user: dict) -> dict:
-    exp = get_experiment(experiment_id)
+def get_owned_experiment(experiment_id: int, user: dict, store: ExperimentStore) -> dict:
+    exp = store.get_experiment(experiment_id)
     if exp is None or not can_access(exp, user):
         # 404 rather than 403 so other users' experiment ids are not revealed
         raise HTTPException(status_code=404, detail="Experiment not found.")
@@ -55,7 +51,8 @@ def with_crater_type(exp: dict) -> dict:
     return {**exp, "crater_type": classify_crater(exp["crater_diameter"], exp["surface_gravity"])}
 
 
-def simulate_and_save(req: SimulationRequest, user: dict) -> SimulationResponse:
+def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore,
+                      surface: LunarSurfaceProvider, clock: Clock = utc_now) -> SimulationResponse:
     """Run a crater-scaling simulation, persist it and award research XP."""
 
     # Build domain object
@@ -71,9 +68,8 @@ def simulate_and_save(req: SimulationRequest, user: dict) -> SimulationResponse:
     # Fetch elevation if location is provided
     elevation = None
     if req.latitude is not None and req.longitude is not None:
-        provider = get_surface_provider()
         try:
-            elevation = provider.get_elevation(req.latitude, req.longitude)
+            elevation = surface.get_elevation(req.latitude, req.longitude)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e))
 
@@ -105,14 +101,14 @@ def simulate_and_save(req: SimulationRequest, user: dict) -> SimulationResponse:
         "surface_elevation": elevation,
         "user_id": user["id"],
     }
-    experiment_id = save_experiment(experiment_data)
+    experiment_id = store.save_experiment(experiment_data)
 
     # Research XP, capped per UTC day (this experiment is already counted)
-    day_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    runs_today = count_user_experiments_since(user["id"], day_start.isoformat())
+    day_start = clock().replace(hour=0, minute=0, second=0, microsecond=0)
+    runs_today = store.count_user_experiments_since(user["id"], day_start.isoformat())
     xp_awarded = SIMULATION_XP if runs_today <= DAILY_SIMULATION_XP_LIMIT else 0
     if xp_awarded:
-        add_user_xp(user["id"], xp_awarded)
+        store.add_user_xp(user["id"], xp_awarded)
 
     impact_loc = None
     if req.latitude is not None and req.longitude is not None:

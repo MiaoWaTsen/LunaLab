@@ -2,22 +2,26 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.deps import require_user
+from backend.deps import get_experiment_store, get_surface_provider, require_user
+from backend.ports import ExperimentStore
 from backend.schemas import CompareRequest, ElevationField, SimulationRequest, SimulationResponse
 from backend.services import can_access, get_owned_experiment, simulate_and_save, with_crater_type
 from database.models import delete_experiment, get_all_experiments, get_experiments_by_ids
 from simulation.crater_model import generate_crater_profile
 from terrain.asymmetric_crater import generate_asymmetric_elevation_field
+from terrain.lunar_surface import LunarSurfaceProvider
 
 router = APIRouter(prefix="/api", tags=["experiments"])
 
 
 @router.post("/simulations", response_model=SimulationResponse)
-def create_simulation(req: SimulationRequest, user: dict = Depends(require_user)):
+def create_simulation(req: SimulationRequest, user: dict = Depends(require_user),
+                      store: ExperimentStore = Depends(get_experiment_store),
+                      surface: LunarSurfaceProvider = Depends(get_surface_provider)):
     """
     Run a crater-scaling simulation and persist the result.
     """
-    return simulate_and_save(req, user)
+    return simulate_and_save(req, user, store, surface)
 
 
 @router.get("/experiments")
@@ -28,16 +32,18 @@ def list_experiments(user: dict = Depends(require_user)):
 
 
 @router.get("/experiments/{experiment_id}")
-def get_experiment_detail(experiment_id: int, user: dict = Depends(require_user)):
+def get_experiment_detail(experiment_id: int, user: dict = Depends(require_user),
+                          store: ExperimentStore = Depends(get_experiment_store)):
     """Return a single experiment by ID."""
-    exp = get_owned_experiment(experiment_id, user)
+    exp = get_owned_experiment(experiment_id, user, store)
     return with_crater_type(exp)
 
 
 @router.get("/experiments/{experiment_id}/profile")
-def get_experiment_profile(experiment_id: int, user: dict = Depends(require_user)):
+def get_experiment_profile(experiment_id: int, user: dict = Depends(require_user),
+                           store: ExperimentStore = Depends(get_experiment_store)):
     """Generate crater profile data for visualization."""
-    exp = get_owned_experiment(experiment_id, user)
+    exp = get_owned_experiment(experiment_id, user, store)
     exp = with_crater_type(exp)
 
     profile = generate_crater_profile(
@@ -50,7 +56,8 @@ def get_experiment_profile(experiment_id: int, user: dict = Depends(require_user
 
 
 @router.get("/experiments/{experiment_id}/elevation", response_model=ElevationField)
-def get_experiment_elevation(experiment_id: int, user: dict = Depends(require_user)):
+def get_experiment_elevation(experiment_id: int, user: dict = Depends(require_user),
+                             store: ExperimentStore = Depends(get_experiment_store)):
     """
     Generate a synthetic 2-D elevation field (terrain map) for an experiment.
 
@@ -67,7 +74,7 @@ def get_experiment_elevation(experiment_id: int, user: dict = Depends(require_us
     Returns a 1024 × 512 grid (width × height) plus 1-D x/y coordinate
     arrays and scalar z_min/z_max for Plotly colour-scale normalisation.
     """
-    exp = get_owned_experiment(experiment_id, user)
+    exp = get_owned_experiment(experiment_id, user, store)
     exp = with_crater_type(exp)
 
     return generate_asymmetric_elevation_field(
@@ -106,9 +113,10 @@ def compare_experiments(req: CompareRequest, user: dict = Depends(require_user))
 
 
 @router.delete("/experiments/{experiment_id}")
-def remove_experiment(experiment_id: int, user: dict = Depends(require_user)):
+def remove_experiment(experiment_id: int, user: dict = Depends(require_user),
+                      store: ExperimentStore = Depends(get_experiment_store)):
     """Delete one of the caller's experiments."""
-    get_owned_experiment(experiment_id, user)
+    get_owned_experiment(experiment_id, user, store)
     deleted = delete_experiment(experiment_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Experiment not found.")

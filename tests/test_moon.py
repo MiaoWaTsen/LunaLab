@@ -4,11 +4,7 @@ Tests for Moon Viewer and Coordinate Conversion logic.
 
 import math
 import pytest
-from terrain.lunar_surface import (
-    get_surface_provider,
-    FallbackSurfaceProvider,
-    set_surface_provider
-)
+from terrain.lunar_surface import FallbackSurfaceProvider
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +132,7 @@ def test_api_moon_texture(monkeypatch):
 class TestLolaSurfaceProvider:
     @pytest.fixture(scope="class")
     def lola(self):
-        from terrain.lunar_surface import LolaSurfaceProvider
+        from database.lola_surface import LolaSurfaceProvider
         return LolaSurfaceProvider()
 
     def test_is_real_data(self, lola):
@@ -165,9 +161,8 @@ class TestLolaSurfaceProvider:
 
 
 def test_default_provider_is_lola():
-    import terrain.lunar_surface as ls
-    ls.set_surface_provider(None)
-    assert ls.get_surface_provider().is_real_data() is True
+    from backend.deps import get_surface_provider
+    assert get_surface_provider().is_real_data() is True
 
 
 def test_api_moon_elevation():

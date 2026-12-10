@@ -53,10 +53,11 @@ LunaLab/
 │   ├── routers/             # Routes, one module per area (auth, challenges,
 │   │                        #   experiments, jobs, moon, science, pages)
 │   ├── services.py          # Use cases shared between routers
+│   ├── ports.py             # Interfaces the use cases need (job queue, experiment store, clock)
 │   ├── jobs.py              # Background job runner and worker thread
 │   ├── job_types.py         # The kinds of background job
 │   ├── provenance.py        # Fingerprint of the code behind a result
-│   ├── deps.py              # Authentication dependencies
+│   ├── deps.py              # Dependencies: the signed-in user, and which adapters to use
 │   └── schemas.py           # Pydantic request/response models
 │
 ├── simulation/              # Science (independent of the web layer)
@@ -70,16 +71,17 @@ LunaLab/
 │   └── data/                # Crater counts (built by scripts/build_crater_data.py)
 │
 ├── terrain/                 # Elevation: real and synthetic
-│   ├── lunar_surface.py     # LOLA elevation provider (+ procedural fallback)
+│   ├── lunar_surface.py     # Elevation provider interface (+ procedural fallback)
 │   ├── crater_terrain.py    # Synthetic crater shape
 │   ├── asymmetric_crater.py # Oblique-impact asymmetry
 │   └── data/                # LOLA LDEM_4 grid
 │
-├── database/                # Data persistence layer
+├── database/                # Adapters to stored data
 │   ├── __init__.py
-│   ├── models.py            # Connections & CRUD (SQLite or PostgreSQL)
+│   ├── models.py            # Connections & CRUD (SQLite or PostgreSQL), experiment store
 │   ├── migrations.py        # Numbered schema migrations
-│   └── jobs.py              # Durable job queue
+│   ├── jobs.py              # Durable job queue
+│   └── lola_surface.py      # LOLA elevation provider (reads terrain/data/)
 │
 ├── frontend/                # Static frontend files
 │   ├── moon.html, moon.js   # 3D Moon (home page)

@@ -9,7 +9,8 @@ Background jobs — running what database/jobs.py queues.
 The worker runs inside the web process: the free hosting tier has no
 separate worker service.  That is why the queue is in the database and why
 a job can be interrupted at any moment: see database/jobs.py for how a job
-survives its worker.
+survives its worker.  This module does not import that queue: it works with
+any backend.ports.JobQueue, and backend/api.py hands it the database one.
 
 A handler is `run(params, ctx) -> dict`.  It must call ctx.progress()
 regularly (well inside database.jobs.STALE_AFTER): that is its heartbeat,
@@ -23,13 +24,13 @@ import socket
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Callable, Optional
 
 from pydantic import BaseModel
 
 from backend import provenance
-from database import jobs as queue
+from backend.ports import CANCELLED, FAILED, SUCCEEDED, Clock, JobQueue, utc_now
 
 log = logging.getLogger("lunalab.jobs")
 
@@ -78,12 +79,12 @@ class JobLost(Exception):
 
 
 class JobContext:
-    def __init__(self, job: dict, worker_id: str, db_path: Optional[str] = None,
+    def __init__(self, job: dict, worker_id: str, queue: JobQueue,
                  should_stop: Callable[[], bool] = lambda: False,
                  heartbeat_interval: float = 1.0):
         self.job = job
         self._worker_id = worker_id
-        self._db_path = db_path
+        self._queue = queue
         self._should_stop = should_stop
         self._interval = heartbeat_interval
         self._last_beat: Optional[float] = None
@@ -100,7 +101,7 @@ class JobContext:
         if self._last_beat is not None and now - self._last_beat < self._interval:
             return
         self._last_beat = now
-        outcome = queue.heartbeat(self.job["id"], self._worker_id, fraction, self._db_path)
+        outcome = self._queue.heartbeat(self.job["id"], self._worker_id, fraction)
         if outcome == "cancel":
             raise JobCancelled()
         if outcome == "lost":
@@ -115,7 +116,7 @@ def _error_message(error: Exception) -> str:
     return f"Internal error ({type(error).__name__})."
 
 
-def run_next_job(worker_id: str, job_types: dict[str, JobType], db_path: Optional[str] = None,
+def run_next_job(worker_id: str, job_types: dict[str, JobType], queue: JobQueue,
                  should_stop: Callable[[], bool] = lambda: False,
                  heartbeat_interval: float = 1.0) -> Optional[dict]:
     """
@@ -124,11 +125,11 @@ def run_next_job(worker_id: str, job_types: dict[str, JobType], db_path: Optiona
     Returns the job as it stands afterwards, or None if nothing was queued.
     Never raises because of the job itself.
     """
-    job = queue.claim_next_job(worker_id, db_path)
+    job = queue.claim_next_job(worker_id)
     if job is None:
         return None
     job_id = job["id"]
-    ctx = JobContext(job, worker_id, db_path, should_stop, heartbeat_interval)
+    ctx = JobContext(job, worker_id, queue, should_stop, heartbeat_interval)
     try:
         job_type = job_types.get(job["type"])
         if job_type is None:
@@ -136,29 +137,30 @@ def run_next_job(worker_id: str, job_types: dict[str, JobType], db_path: Optiona
         # Validated at submission, but the job may have waited across a deploy
         params = job_type.params_model.model_validate(job["params"])
         result = job_type.run(params, ctx)
-        if not queue.finish_job(job_id, worker_id, queue.SUCCEEDED, result=result, db_path=db_path,
+        if not queue.finish_job(job_id, worker_id, SUCCEEDED, result=result,
                                 provenance=job_type.provenance()):
             log.warning("job %s finished but was no longer ours; result discarded", job_id)
     except JobCancelled:
-        queue.finish_job(job_id, worker_id, queue.CANCELLED, db_path=db_path)
+        queue.finish_job(job_id, worker_id, CANCELLED)
     except JobInterrupted:
-        queue.release_job(job_id, worker_id, db_path)
+        queue.release_job(job_id, worker_id)
     except JobLost:
         log.warning("job %s was taken from this worker; stopping", job_id)
     except Exception as error:
         log.exception("job %s (%s) failed", job_id, job["type"])
-        queue.finish_job(job_id, worker_id, queue.FAILED, error=_error_message(error), db_path=db_path)
-    return queue.get_job(job_id, db_path)
+        queue.finish_job(job_id, worker_id, FAILED, error=_error_message(error))
+    return queue.get_job(job_id)
 
 
 class Worker:
     """Runs queued jobs on a background thread, one at a time."""
 
-    def __init__(self, job_types: dict[str, JobType], db_path: Optional[str] = None,
-                 poll_interval: float = 30.0, heartbeat_interval: float = 1.0):
+    def __init__(self, job_types: dict[str, JobType], queue: JobQueue,
+                 poll_interval: float = 30.0, heartbeat_interval: float = 1.0, clock: Clock = utc_now):
         self.worker_id = f"{socket.gethostname()}-{os.getpid()}-{secrets.token_hex(4)}"
         self._job_types = job_types
-        self._db_path = db_path
+        self._queue = queue
+        self._clock = clock
         # notify() wakes the worker at once for jobs submitted in this process.
         # Polling only finds stale jobs and other processes' submissions, so it
         # can be slow, which spares the database a connection every few seconds.
@@ -187,7 +189,7 @@ class Worker:
     def _loop(self) -> None:
         while not self._stop.is_set():
             try:
-                job = run_next_job(self.worker_id, self._job_types, self._db_path,
+                job = run_next_job(self.worker_id, self._job_types, self._queue,
                                    self._stop.is_set, self._heartbeat_interval)
                 if job is None:
                     self._cleanup()
@@ -204,6 +206,6 @@ class Worker:
         if self._last_cleanup is not None and now - self._last_cleanup < _CLEANUP_EVERY_SECONDS:
             return
         self._last_cleanup = now
-        deleted = queue.delete_finished_jobs(datetime.now(timezone.utc) - RETENTION, self._db_path)
+        deleted = self._queue.delete_finished_jobs(self._clock() - RETENTION)
         if deleted:
             log.info("deleted %d finished jobs older than %s", deleted, RETENTION)

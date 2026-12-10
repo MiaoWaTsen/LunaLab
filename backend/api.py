@@ -28,6 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.job_types import JOB_TYPES
 from backend.jobs import Worker
 from backend.routers import auth, challenges, experiments, jobs, moon, pages, science
+from database.jobs import SqlJobQueue
 from database.models import init_db
 
 
@@ -42,7 +43,7 @@ async def lifespan(application: FastAPI):
     # turns it off: jobs are then queued but run only by another process.
     worker = None
     if os.environ.get("LUNALAB_JOB_WORKER", "1") != "0":
-        worker = Worker(JOB_TYPES)
+        worker = Worker(JOB_TYPES, SqlJobQueue())
         worker.start()
     application.state.job_worker = worker
     yield

@@ -539,3 +539,25 @@ def get_user_challenge_records(user_id: Optional[int] = None, limit: int = 20, d
     conn.close()
     return [dict(r) for r in rows]
 
+
+# ---------------------------------------------------------------------------
+# Experiments as the use cases see them (backend.ports.ExperimentStore)
+# ---------------------------------------------------------------------------
+
+class SqlExperimentStore:
+    """The experiment and XP functions above, bound to one database."""
+
+    def __init__(self, db_path: Optional[str] = None):
+        self._db_path = db_path
+
+    def save_experiment(self, data: dict) -> int:
+        return save_experiment(data, self._db_path)
+
+    def get_experiment(self, experiment_id: int) -> Optional[dict]:
+        return get_experiment(experiment_id, self._db_path)
+
+    def count_user_experiments_since(self, user_id: int, since_iso: str) -> int:
+        return count_user_experiments_since(user_id, since_iso, self._db_path)
+
+    def add_user_xp(self, user_id: int, xp_gain: int) -> dict:
+        return add_user_xp(user_id, xp_gain, self._db_path)

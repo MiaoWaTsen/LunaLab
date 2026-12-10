@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.deps import require_user
+from backend.deps import get_experiment_store, get_surface_provider, require_user
+from backend.ports import ExperimentStore
 from backend.schemas import ChallengeSubmitRequest
 from backend.services import simulate_and_save
 from database.models import (
@@ -18,6 +19,7 @@ from simulation.challenges import (
     evaluate_challenge,
     get_challenge_by_id,
 )
+from terrain.lunar_surface import LunarSurfaceProvider
 
 router = APIRouter(prefix="/api/challenges", tags=["challenges"])
 
@@ -29,7 +31,9 @@ def list_challenges():
 
 
 @router.post("/{challenge_id}/run")
-def run_challenge(challenge_id: str, req: ChallengeSubmitRequest, user: dict = Depends(require_user)):
+def run_challenge(challenge_id: str, req: ChallengeSubmitRequest, user: dict = Depends(require_user),
+                  store: ExperimentStore = Depends(get_experiment_store),
+                  surface: LunarSurfaceProvider = Depends(get_surface_provider)):
     """
     Run simulation within a challenge mission, evaluate accuracy, and award XP.
     """
@@ -37,7 +41,7 @@ def run_challenge(challenge_id: str, req: ChallengeSubmitRequest, user: dict = D
     if not ch:
         raise HTTPException(status_code=404, detail="Challenge mission not found.")
 
-    sim_res = simulate_and_save(req.simulation, user)
+    sim_res = simulate_and_save(req.simulation, user, store, surface)
     eval_res = evaluate_challenge(
         challenge_id,
         {

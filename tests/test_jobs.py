@@ -19,6 +19,7 @@ from backend.api import app
 from backend.job_types import JOB_TYPES, EquilibriumParams, InferenceBatchParams
 from backend.jobs import JobType, Worker, run_next_job
 from database import jobs as queue
+from database.jobs import SqlJobQueue
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 LATER = T0 + queue.STALE_AFTER + timedelta(seconds=1)   # the first worker now looks dead
@@ -305,7 +306,7 @@ def job_types(run):
 
 
 def run(db, handler, **kwargs):
-    return run_next_job("w1", job_types(handler), db, heartbeat_interval=0, **kwargs)
+    return run_next_job("w1", job_types(handler), SqlJobQueue(db), heartbeat_interval=0, **kwargs)
 
 
 def test_runner_stores_what_the_handler_returns(db):
@@ -432,7 +433,7 @@ def test_progress_writes_are_rate_limited(db, monkeypatch):
             ctx.progress(step / 100)
         return {}
 
-    job = run_next_job("w1", job_types(handler), db, heartbeat_interval=3600)
+    job = run_next_job("w1", job_types(handler), SqlJobQueue(db), heartbeat_interval=3600)
     assert job["status"] == "succeeded"
     assert len(beats) == 1
 
@@ -443,7 +444,7 @@ def test_progress_writes_are_rate_limited(db, monkeypatch):
 
 def test_inference_batch_infers_each_crater(db):
     submit(db, job_type="inference_batch", params={"crater_diameters": [18.8, 2000.0]})
-    job = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    job = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
 
     assert job["status"] == "succeeded", job["error"]
     result = job["result"]
@@ -463,7 +464,7 @@ def test_inference_batch_infers_each_crater(db):
 def test_inference_batch_agrees_with_the_single_inference_endpoint(client, ada, db):
     single = client.post("/api/inference", json={"crater_diameter": 18.8}, headers=ada).json()
     submit(db, job_type="inference_batch", params={"crater_diameters": [18.8]})
-    batch = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)["result"]["craters"][0]
+    batch = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)["result"]["craters"][0]
 
     assert batch["effective_sample_size"] == single["effective_sample_size"]
     for name, summary in batch["posterior"].items():
@@ -474,8 +475,8 @@ def test_inference_batch_is_reproducible(db):
     params = {"crater_diameters": [50.0], "diameter_error": 0.1}
     submit(db, job_type="inference_batch", params=params)
     submit(db, job_type="inference_batch", params=params)
-    first = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
-    second = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    first = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
+    second = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     assert first["result"] == second["result"]
 
 
@@ -501,7 +502,7 @@ SMALL_EQUILIBRIUM = {"size": 500.0, "runs": 2}
 
 def test_crater_equilibrium_reaches_the_apollo_15_equilibrium(db):
     submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
-    job = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    job = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
 
     assert job["status"] == "succeeded", job["error"]
     result = job["result"]
@@ -527,8 +528,8 @@ def test_crater_equilibrium_reaches_the_apollo_15_equilibrium(db):
 def test_crater_equilibrium_is_reproducible(db):
     submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
     submit(db, job_type="crater_equilibrium", params=SMALL_EQUILIBRIUM)
-    first = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
-    second = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    first = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
+    second = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     assert first["result"] == second["result"]
 
 
@@ -572,7 +573,7 @@ def wait_for(condition, timeout=20.0):
 
 
 def test_worker_thread_runs_jobs_as_they_arrive(db):
-    worker = Worker(job_types(lambda params, ctx: {"n": params.n}), db, poll_interval=60)
+    worker = Worker(job_types(lambda params, ctx: {"n": params.n}), SqlJobQueue(db), poll_interval=60)
     worker.start()
     try:
         ids = []
@@ -596,7 +597,7 @@ def test_stopping_the_worker_requeues_the_job_it_was_running(db):
             time.sleep(0.01)
 
     job = submit(db, now=None)
-    worker = Worker(job_types(handler), db, heartbeat_interval=0)
+    worker = Worker(job_types(handler), SqlJobQueue(db), heartbeat_interval=0)
     worker.start()
     assert started.wait(20)
     worker.stop()
@@ -617,7 +618,7 @@ def test_worker_survives_a_database_error(db, monkeypatch):
 
     monkeypatch.setattr(queue, "claim_next_job", flaky)
     job = submit(db, now=None)
-    worker = Worker(job_types(lambda params, ctx: {"ok": True}), db, poll_interval=0.05)
+    worker = Worker(job_types(lambda params, ctx: {"ok": True}), SqlJobQueue(db), poll_interval=0.05)
     worker.start()
     try:
         wait_for(lambda: queue.get_job(job["id"], db)["status"] == "succeeded")
@@ -674,7 +675,7 @@ def test_submit_then_poll_until_the_result_is_ready(client, ada, db):
 
     assert client.get(f"/api/jobs/{job['id']}", headers=ada).json()["status"] == "queued"
 
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
 
     done = client.get(f"/api/jobs/{job['id']}", headers=ada).json()
     assert done["status"] == "succeeded" and done["progress"] == 1
@@ -723,7 +724,7 @@ def test_users_cannot_see_or_cancel_each_others_jobs(client, ada):
 def test_list_is_newest_first_without_results(client, ada, db):
     first = client.post("/api/jobs", json=BATCH, headers=ada).json()
     second = client.post("/api/jobs", json=BATCH, headers=ada).json()
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
 
     jobs = client.get("/api/jobs", headers=ada).json()["jobs"]
     assert [job["id"] for job in jobs] == [second["id"], first["id"]]
@@ -768,7 +769,7 @@ def test_app_starts_a_worker_only_when_enabled(db, monkeypatch):
 
 def batch_result(db, **params):
     submit(db, job_type="inference_batch", params={"crater_diameters": [50.0], **params})
-    job = run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    job = run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     assert job["status"] == "succeeded", job["error"]
     return job
 
@@ -796,7 +797,7 @@ def test_a_successful_job_records_what_produced_it(db):
 
 def test_failed_and_cancelled_jobs_record_no_provenance(db):
     submit(db, job_type="inference_batch", params={"crater_diameters": "nonsense"})
-    assert run_next_job("w1", JOB_TYPES, db)["provenance"] is None
+    assert run_next_job("w1", JOB_TYPES, SqlJobQueue(db))["provenance"] is None
 
 
 def test_a_type_that_declares_no_code_is_never_outdated():
@@ -831,7 +832,7 @@ def make_outdated(db, job_id):
 def test_api_marks_a_result_outdated_when_the_model_has_changed(client, ada, db):
     job = client.post("/api/jobs", json=BATCH, headers=ada).json()
     assert job["outdated"] is False          # nothing to be outdated yet
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
 
     fresh = client.get(f"/api/jobs/{job['id']}", headers=ada).json()
     assert fresh["outdated"] is False
@@ -845,7 +846,7 @@ def test_api_marks_a_result_outdated_when_the_model_has_changed(client, ada, db)
 def test_a_result_with_no_record_of_its_origin_counts_as_outdated(client, ada, db):
     from database.models import get_connection
     job = client.post("/api/jobs", json=BATCH, headers=ada).json()
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     conn = get_connection(db)
     conn.execute("UPDATE jobs SET provenance_json = NULL WHERE id = ?", (job["id"],))
     conn.commit()
@@ -857,7 +858,7 @@ def test_rerun_queues_the_same_work_and_refreshes_an_outdated_result(client, ada
     request = {"type": "inference_batch",
                "params": {"crater_diameters": [18.8, 43.0], "diameter_error": 0.1, "seed": 5}}
     original = client.post("/api/jobs", json=request, headers=ada).json()
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     make_outdated(db, original["id"])
 
     response = client.post(f"/api/jobs/{original['id']}/rerun", headers=ada)
@@ -866,7 +867,7 @@ def test_rerun_queues_the_same_work_and_refreshes_an_outdated_result(client, ada
     assert again["id"] != original["id"] and again["status"] == "queued"
     assert again["params"] == original["params"]
 
-    run_next_job("w1", JOB_TYPES, db, heartbeat_interval=0)
+    run_next_job("w1", JOB_TYPES, SqlJobQueue(db), heartbeat_interval=0)
     new = client.get(f"/api/jobs/{again['id']}", headers=ada).json()
     old = client.get(f"/api/jobs/{original['id']}", headers=ada).json()
     assert new["outdated"] is False and old["outdated"] is True   # the original is kept as it was

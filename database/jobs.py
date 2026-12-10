@@ -25,11 +25,9 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+# The job states belong to the use case (backend/ports.py); the queue stores them
+from backend.ports import ACTIVE, CANCELLED, FAILED, FINISHED, QUEUED, RUNNING, SUCCEEDED  # noqa: F401
 from database.models import get_connection
-
-QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED = "queued", "running", "succeeded", "failed", "cancelled"
-ACTIVE = (QUEUED, RUNNING)
-FINISHED = (SUCCEEDED, FAILED, CANCELLED)
 
 # A running job silent for this long is taken to have lost its worker.
 # Handlers must report progress more often than this.
@@ -285,3 +283,34 @@ def delete_finished_jobs(finished_before: datetime, db_path: Optional[str] = Non
         return cursor.rowcount
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# The queue as the worker sees it (backend.ports.JobQueue)
+# ---------------------------------------------------------------------------
+
+class SqlJobQueue:
+    """The functions above, bound to one database; what backend.jobs.Worker is given."""
+
+    def __init__(self, db_path: Optional[str] = None):
+        self._db_path = db_path
+
+    def claim_next_job(self, worker_id: str) -> Optional[dict]:
+        return claim_next_job(worker_id, self._db_path)
+
+    def heartbeat(self, job_id: int, worker_id: str, progress: float) -> str:
+        return heartbeat(job_id, worker_id, progress, self._db_path)
+
+    def finish_job(self, job_id: int, worker_id: str, status: str, result: Optional[dict] = None,
+                   error: Optional[str] = None, provenance: Optional[dict] = None) -> bool:
+        return finish_job(job_id, worker_id, status, result=result, error=error,
+                          db_path=self._db_path, provenance=provenance)
+
+    def release_job(self, job_id: int, worker_id: str) -> bool:
+        return release_job(job_id, worker_id, self._db_path)
+
+    def get_job(self, job_id: int) -> Optional[dict]:
+        return get_job(job_id, self._db_path)
+
+    def delete_finished_jobs(self, finished_before: datetime) -> int:
+        return delete_finished_jobs(finished_before, self._db_path)
