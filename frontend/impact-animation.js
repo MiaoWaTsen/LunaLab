@@ -390,7 +390,7 @@ function tick(now) {
 
 function setPlaying(playing) {
     state.playing = playing;
-    document.getElementById('anim-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+    document.getElementById('anim-play').textContent = playing ? '❚❚ Pause' : '▶ Play';
 }
 
 function wireControls() {

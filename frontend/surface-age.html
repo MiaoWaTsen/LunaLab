@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Date a lunar surface by counting its craters.">
     <title>LunaLab — Surface Age</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .sim-layout {
@@ -112,7 +112,7 @@
         <!-- 1. Synthetic surface -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">☄️</span> Watch a surface age</h2>
+                <h2 class="card__title">Watch a surface age</h2>
                 <p class="explain">
                     A 40 × 40 km plain bombarded by the lunar impact record: crater sizes from the
                     Neukum (2001) production function, impact rate from its chronology function.
@@ -151,7 +151,7 @@
 
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">📏</span> Reading the age back</h2>
+                <h2 class="card__title">Reading the age back</h2>
                 <p class="explain">
                     Count today's craters in a size range and ask which age makes that count most likely
                     (a Poisson likelihood). The answer depends on the smallest crater counted: on an old
@@ -173,7 +173,7 @@
         <!-- 2. Chang'e-6 -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">🧪</span> Real test: the Chang'e-6 landing site</h2>
+                <h2 class="card__title">Real test: the Chang'e-6 landing site</h2>
                 <p class="explain" id="ce6-intro">
                     Chang'e-6 returned basalts from the far side in 2024, dated in the laboratory to
                     <strong>2.807 billion years</strong>. Those samples played no part in calibrating the
@@ -191,7 +191,7 @@
         <!-- 3. Landing sites -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">🗺️</span> Seven landing sites: where you count matters</h2>
+                <h2 class="card__title">Seven landing sites: where you count matters</h2>
                 <p class="explain">
                     The same method on every sampled mare site, with the global crater catalogue
                     (Robbins 2018, complete to about 1 km). A crater count only dates one lava flow if it
@@ -216,7 +216,7 @@
 
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">👻</span> Why young lavas still read old: ghost craters</h2>
+                <h2 class="card__title">Why young lavas still read old: ghost craters</h2>
                 <p class="explain">
                     A thin lava flow buries the craters beneath it only partly: kilometre-sized ones survive
                     as "ghost" rings and get counted with the flow's own craters. The tell-tale sign: the
@@ -240,7 +240,7 @@
         <!-- Method -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">🧮</span> Method and data</h2>
+                <h2 class="card__title">Method and data</h2>
                 <div class="explain">
                     <p><strong>Production function</strong> N(≥D) ∝ 10^(Σ aₖ (log D)ᵏ), 11th-degree polynomial
                        (Neukum et al. 2001). <strong>Chronology</strong> N(≥1 km) = a(e^(bT) − 1) + cT:
@@ -275,7 +275,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
 <script>
 const COLORS = { formed: '#717981', visible: '#0e8fb8', truth: '#d2405b', sample: '#d2405b',
@@ -394,7 +394,7 @@ function stopPlaying() {
 function play() {
     if (playing) { stopPlaying(); return; }
     playing = true;
-    document.getElementById('btn-play').textContent = '⏸ Pause';
+    document.getElementById('btn-play').textContent = '❚❚ Pause';
     // Pace by craters formed as well as by time: almost all craters form in
     // the first few hundred million years, which a linear clock would skip
     // through in a second

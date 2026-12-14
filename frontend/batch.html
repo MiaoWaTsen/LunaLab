@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactors behind many lunar craters at once, as a background job.">
     <title>LunaLab — Batch Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .batch-form {
@@ -99,7 +99,7 @@
         <!-- New job -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">📋</span> Craters</h2>
+                <h2 class="card__title">Craters</h2>
 
                 <label class="field-label" for="in-diameters">Crater diameters in metres, one per line (or separated by commas)</label>
                 <textarea class="form-input" id="in-diameters" spellcheck="false" placeholder="18.8&#10;43&#10;2000"></textarea>
@@ -148,9 +148,8 @@
         <!-- Jobs -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">⏳</span> Your jobs</h2>
+                <h2 class="card__title">Your jobs</h2>
                 <div id="jobs-empty" class="empty-state hidden">
-                    <div class="empty-state__icon">🛰️</div>
                     <div class="empty-state__title">No jobs yet</div>
                 </div>
                 <div class="table-scroll">
@@ -175,7 +174,7 @@
         <!-- Result -->
         <section class="section hidden" id="result-section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">☄️</span> <span id="result-title">Result</span></h2>
+                <h2 class="card__title"><span id="result-title">Result</span></h2>
                 <div id="result-message" class="explain hidden"></div>
                 <div id="result-content" class="hidden">
                     <p class="notice-outdated hidden" id="result-outdated">
@@ -221,7 +220,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
 <script>
 const MAX_CRATERS = 500;

@@ -14,7 +14,7 @@ CHALLENGES = [
         "id": "tycho_crater",
         "title": "Mission 1: Replicate Tycho Crater",
         "difficulty": "Medium ⭐⭐",
-        "badge": "🌕 High Highland Master",
+        "badge": "High Highland Master",
         "description": "Tycho is one of the best-known young complex craters in the Moon's southern highlands (about 108 million years old): about 85 km across and 4.8 km deep, with a prominent central peak. Adjust the asteroid's diameter and velocity to reproduce its size!",
         "target_diameter": 85000.0,  # 85 km
         "target_depth": 4800.0,      # 4.8 km
@@ -27,7 +27,7 @@ CHALLENGES = [
         "id": "grazing_skimmer",
         "title": "Mission 2: Low-Angle Grazing Impact",
         "difficulty": "Hard ⭐⭐⭐",
-        "badge": "☄️ Grazing Deflector",
+        "badge": "Grazing Deflector",
         "description": "Try a very shallow impact (angle ≤ 20°)! Below 25° a \"forbidden zone\" with no ejecta appears uprange; below 15° the crater starts to stretch into an ellipse along the flight path. Make an oblique crater about 2 km across.",
         "target_diameter": 2000.0,   # 2 km
         "target_depth": 400.0,       # fresh simple craters: d ≈ 0.2 D (Pike 1977)
@@ -40,7 +40,7 @@ CHALLENGES = [
         "id": "dinosaur_extinction",
         "title": "Mission 3: Chicxulub Cataclysm Energy",
         "difficulty": "Extreme ⭐⭐⭐⭐",
-        "badge": "🦖 Supernova Impact",
+        "badge": "Supernova Impact",
         "description": "Recreate the energy of the Chicxulub impact that struck Earth about 66 million years ago (kinetic energy ≥ 1.0 × 10²³ J, crater ≥ 150 km across)!",
         "min_energy": 1.0e23,
         "target_diameter": 150000.0, # 150 km
@@ -51,7 +51,7 @@ CHALLENGES = [
         "id": "apollo_tranquillity",
         "title": "Mission 4: Mare Tranquillitatis Micro-Crater",
         "difficulty": "Easy ⭐",
-        "badge": "🚀 Apollo Scout",
+        "badge": "Apollo Scout",
         "description": "The plain of Mare Tranquillitatis, where Apollo 11 landed, is dotted with small bowl-shaped craters a few hundred metres across. Use a meteoroid just tens of metres across to make a bowl-shaped crater about 300 m across and 60 m deep!",
         "target_diameter": 300.0,
         "target_depth": 60.0,

@@ -198,6 +198,25 @@ def _job_provenance(conn, postgres: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 4 — rank titles without emoji (the site keeps emoji for difficulty stars only)
+# ---------------------------------------------------------------------------
+
+def _plain_rank_titles(conn, postgres: bool) -> None:
+    # Written out, not imported: a migration must keep doing what it did
+    # when it was released, whatever get_rank_for_level becomes later.
+    conn.execute("""
+        UPDATE users SET rank_title = CASE
+            WHEN level >= 10 THEN 'Chief Lunar Director'
+            WHEN level >= 7 THEN 'Planetary Defense Commander'
+            WHEN level >= 5 THEN 'Senior Impact Physicist'
+            WHEN level >= 3 THEN 'Lunar Exploration Officer'
+            WHEN level >= 2 THEN 'Surface Field Specialist'
+            ELSE 'Cadet Researcher'
+        END
+    """)
+
+
+# ---------------------------------------------------------------------------
 # The list.  Append only.
 # ---------------------------------------------------------------------------
 
@@ -205,6 +224,7 @@ MIGRATIONS: list[Migration] = [
     Migration(1, "baseline", _baseline),
     Migration(2, "background jobs", _jobs),
     Migration(3, "job provenance", _job_provenance),
+    Migration(4, "plain rank titles", _plain_rank_titles),
 ]
 
 

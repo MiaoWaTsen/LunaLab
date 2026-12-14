@@ -259,3 +259,23 @@ def test_duplicate_or_unordered_versions_are_rejected(db, versions):
     with pytest.raises(ValueError, match="unique and ascending"):
         db.migrate(bad)
     assert db.versions() == [m.version for m in MIGRATIONS]
+
+
+# ---------------------------------------------------------------------------
+# 4 — rank titles lose their emoji
+# ---------------------------------------------------------------------------
+
+def test_stored_rank_titles_lose_their_emoji(db):
+    """Users saved before migration 4 keep an emoji in rank_title until it runs."""
+    db.reset_to_legacy()
+    old = [("cadet", 1, "Cadet Researcher 👨‍🚀"), ("officer", 4, "Lunar Exploration Officer 🚀"),
+           ("chief", 12, "Chief Lunar Director 🌟")]
+    db.run(lambda conn: [conn.execute(
+        "INSERT INTO users (username, password_hash, salt, created_at, level, rank_title) VALUES (?, 'h', 's', 'now', ?, ?)",
+        (name, level, rank)) for name, level, rank in old])
+
+    db.migrate()
+
+    rows = db.run(lambda conn: conn.execute("SELECT username, rank_title FROM users ORDER BY username").fetchall())
+    assert {r["username"]: r["rank_title"] for r in rows} == {
+        "cadet": "Cadet Researcher", "officer": "Lunar Exploration Officer", "chief": "Chief Lunar Director"}

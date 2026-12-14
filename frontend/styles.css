@@ -1336,7 +1336,7 @@ main.container {
 }
 .lang-select:hover,
 .lang-select:focus-within { border-color: var(--border-hover); }
-.lang-select__icon { font-size: 0.85rem; line-height: 1; }
+.lang-select__icon { display: inline-flex; line-height: 1; color: var(--accent-cyan); }
 .lang-select__menu {
     appearance: none;
     -webkit-appearance: none;

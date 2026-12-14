@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — View and manage your experiment history. Compare past simulation results.">
     <title>LunaLab — Experiment History</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
 </head>
 <body>
 <div class="app-wrapper">
@@ -44,7 +44,6 @@
         <div class="card" id="actions-bar" style="display:none; padding: var(--space-md); margin-bottom: var(--space-lg);">
             <div class="flex items-center justify-between" style="flex-wrap: wrap; gap: var(--space-md);">
                 <div class="flex items-center gap-md" style="min-width: 0;">
-                    <span style="font-size: 1.25rem;">⚖️</span>
                     <div style="min-width: 0;">
                         <div style="font-weight: 600; color: #212931; font-size: 0.95rem;">Experiment Comparison Tool</div>
                         <div style="font-size: 0.8rem; color: var(--text-muted);" id="comparison-hint">
@@ -55,10 +54,10 @@
                 <div class="flex items-center gap-sm" style="flex-wrap: wrap;">
                     <span id="selected-count" class="badge" style="background: rgba(24, 191, 239, 0.2); color: #4a5bd4;">0 selected</span>
                     <button class="btn btn--primary" id="btn-compare" disabled onclick="compareSelected()">
-                        📊 Compare Selected
+                        Compare Selected
                     </button>
                     <button class="btn btn--danger" id="btn-delete" disabled onclick="deleteSelected()">
-                        🗑️ Delete Selected
+                        Delete Selected
                     </button>
                 </div>
             </div>
@@ -73,7 +72,6 @@
                 </div>
 
                 <div id="history-empty" class="empty-state hidden">
-                    <div class="empty-state__icon">🔭</div>
                     <div class="empty-state__title">No experiments found</div>
                     <p>Run a simulation to create your first experiment.</p>
                     <a href="/experiment" class="btn btn--primary mt-lg">New Experiment</a>
@@ -111,7 +109,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
 <script>
 let allExperiments = [];
@@ -155,7 +153,7 @@ let selectedIds = new Set();
                 <td class="data-table__mono">${formatNumber(exp.crater_depth)} m</td>
                 <td><span class="badge badge--model">${exp.model_name}</span></td>
                 <td>
-                    <a href="/experiment?id=${exp.id}" class="btn btn--ghost" title="View">📊</a>
+                    <a href="/experiment?id=${exp.id}" class="btn btn--ghost" title="View">View</a>
                 </td>
             `;
             tbody.appendChild(tr);

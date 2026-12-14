@@ -527,7 +527,9 @@
         const label = document.createElement('label');
         label.className = 'lang-select';
         label.setAttribute('data-no-i18n', '');
-        label.innerHTML = '<span class="lang-select__icon" aria-hidden="true">🌐</span>';
+        label.innerHTML = '<span class="lang-select__icon" aria-hidden="true">'
+            + '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3">'
+            + '<circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.7" ry="6.4"/><path d="M1.6 8h12.8"/></svg></span>';
         const select = document.createElement('select');
         select.className = 'lang-select__menu';
         select.setAttribute('aria-label', 'Language');

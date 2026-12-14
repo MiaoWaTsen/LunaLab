@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — The crater model tested against the 17 March 2013 lunar impact.">
     <title>LunaLab — Case Study: 17 March 2013</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .chain {
@@ -100,7 +100,7 @@
             <!-- Observed facts -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🔭</span> What was observed</h2>
+                    <h2 class="card__title">What was observed</h2>
                     <div class="results-grid mt-lg">
                         <div class="result-metric">
                             <div class="result-metric__value" id="obs-time">—</div>
@@ -129,7 +129,7 @@
             <!-- Observing geometry -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🌒</span> Could Earth have seen it?</h2>
+                    <h2 class="card__title">Could Earth have seen it?</h2>
                     <p class="finding">
                         A flash is only detectable on the unlit part of the Moon, from an Earth above the
                         site's horizon. LunaLab's own ephemeris (Meeus), with no knowledge of the event,
@@ -142,7 +142,7 @@
             <!-- Nominal chain -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">⛓️</span> From flash to crater</h2>
+                    <h2 class="card__title">From flash to crater</h2>
                     <p class="finding">
                         The published inputs, step by step. The weakest link is the luminous efficiency η:
                         the fraction of kinetic energy that turns into light, never measured at these speeds.
@@ -161,7 +161,7 @@
             <!-- Monte Carlo -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🎲</span> Prediction with uncertainty</h2>
+                    <h2 class="card__title">Prediction with uncertainty</h2>
                     <p class="finding" id="mc-caption"></p>
                     <div class="chart-container" id="chart-mc"></div>
                 </div>
@@ -170,7 +170,7 @@
             <!-- Inversion -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🔄</span> Inverting the model: what η fits?</h2>
+                    <h2 class="card__title">Inverting the model: what η fits?</h2>
                     <p class="finding">
                         Run the chain backwards: which luminous efficiency would make each model predict
                         exactly the crater LRO measured?
@@ -182,7 +182,7 @@
             <!-- Findings -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">📝</span> Findings</h2>
+                    <h2 class="card__title">Findings</h2>
                     <div class="finding" id="findings"></div>
                     <h3 class="mt-lg" style="color:var(--text-heading); font-size:0.95rem;">References</h3>
                     <ul class="refs" id="refs" translate="no"></ul>
@@ -201,7 +201,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
 <script>
 const MODEL_LABELS = { regolith: 'Porous regolith', rock: 'Competent rock' };

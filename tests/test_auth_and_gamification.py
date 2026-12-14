@@ -79,7 +79,7 @@ def test_user_xp_level_progression(auth_db):
     res = add_user_xp(user["id"], 500, db_path=auth_db)
     assert res["xp"] == 500
     assert res["level"] >= 3
-    assert "🚀" in res["rank_title"] or "🔬" in res["rank_title"]
+    assert res["rank_title"] in {"Lunar Exploration Officer", "Senior Impact Physicist"}
 
 
 # ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Run a new lunar crater impact simulation using a lunar crater scaling model. View interactive terrain maps and cross-section profiles.">
     <title>LunaLab — New Experiment</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script type="importmap">
     {
@@ -164,25 +164,25 @@
         <div class="card" style="margin-bottom: var(--space-lg);">
             <div class="flex items-center justify-between" style="margin-bottom: 0.75rem;">
                 <h3 class="card__title" style="margin: 0;">
-                    <span>🎓</span> Educational Presets (Famous Impact Scenarios)
+                    Educational Presets (Famous Impact Scenarios)
                 </h3>
                 <span style="font-size: 0.75rem; color: var(--text-muted);">Click to auto-populate parameters</span>
             </div>
             <div class="preset-grid">
                 <button type="button" class="preset-card" data-diam="50" data-vel="12800" data-angle="45" data-az="45" data-density="7800" data-notes="Meteor Crater (Barringer) analog — 50 m iron impactor (7800 kg/m³) at 12.8 km/s. On Earth this made a 1.2 km crater; in the Moon's weaker gravity the same impact digs a ~2.3 km crater.">
-                    <div class="preset-card__title" style="color: #0e8fb8;">💥 Meteor Crater</div>
+                    <div class="preset-card__title" style="color: #0e8fb8;">Meteor Crater</div>
                     <div class="preset-card__desc">50 m iron @ 12.8 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="6000" data-vel="16000" data-angle="45" data-az="120" data-lat="-43.3" data-lon="-11.2" data-notes="Tycho Crater scale — a ~6 km asteroid forms an ~85 km complex crater with a flat floor and central peak in the lunar southern highlands.">
-                    <div class="preset-card__title" style="color: #7c4dcc;">🌕 Tycho Crater Event</div>
+                    <div class="preset-card__title" style="color: #7c4dcc;">Tycho Crater Event</div>
                     <div class="preset-card__desc">6 km @ 16.0 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="20" data-vel="19000" data-angle="20" data-az="280" data-density="3300" data-notes="Chelyabinsk-scale shallow impactor — 20 m stony body at 20°. Below 25° an uprange ejecta 'forbidden zone' appears.">
-                    <div class="preset-card__title" style="color: #b7791f;">☄️ Shallow Grazing Impact</div>
+                    <div class="preset-card__title" style="color: #b7791f;">Shallow Grazing Impact</div>
                     <div class="preset-card__desc">20 m @ 19.0 km/s, 20°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="10000" data-vel="20000" data-angle="60" data-az="150" data-notes="Chicxulub-class impactor — 10 km body releasing ~3×10²³ J (≈75 million megatons of TNT), forming a ~160 km complex crater on the Moon.">
-                    <div class="preset-card__title" style="color: #d2405b;">🦖 Chicxulub Super-Impact</div>
+                    <div class="preset-card__title" style="color: #d2405b;">Chicxulub Super-Impact</div>
                     <div class="preset-card__desc">10 km @ 20.0 km/s, 60°</div>
                 </button>
             </div>
@@ -194,7 +194,6 @@
         <section class="section" id="section-form">
             <div class="card">
                 <h2 class="card__title">
-                    <span class="card__title-icon">🎯</span>
                     Impact Parameters
                 </h2>
 
@@ -251,7 +250,7 @@
                             <input type="number" id="longitude" class="form-input"
                                    placeholder="Optional" step="any" min="-180" max="180">
                             <button type="button" class="btn btn--secondary" onclick="window.location.href='/moon'" style="white-space:nowrap;">
-                                🌍 Select...
+                                Select...
                             </button>
                         </div>
                     </div>
@@ -290,12 +289,12 @@
                                   rows="2"></textarea>
                         <!-- Quick-tag shortcuts -->
                         <div class="tag-list" id="quick-tags">
-                            <span class="tag" data-tag="Stony">🪨 Stony</span>
-                            <span class="tag" data-tag="Iron">⚙️ Iron</span>
+                            <span class="tag" data-tag="Stony">Stony</span>
+                            <span class="tag" data-tag="Iron">Iron</span>
                             <span class="tag" data-tag="Oblique">↗ Oblique</span>
-                            <span class="tag" data-tag="Vertical">⬇ Vertical</span>
-                            <span class="tag" data-tag="Low-velocity">🐢 Low-vel</span>
-                            <span class="tag" data-tag="High-velocity">⚡ High-vel</span>
+                            <span class="tag" data-tag="Vertical">Vertical</span>
+                            <span class="tag" data-tag="Low-velocity">Low-vel</span>
+                            <span class="tag" data-tag="High-velocity">High-vel</span>
                         </div>
                     </div>
 
@@ -314,7 +313,6 @@
         <section class="section hidden" id="section-results">
             <div class="card card--glow">
                 <h2 class="card__title">
-                    <span class="card__title-icon">📊</span>
                     Simulation Result
                     <span class="badge badge--model" id="result-model"></span>
                     <span class="badge badge--type" id="result-crater-type"></span>
@@ -377,7 +375,6 @@
         <section class="section hidden" id="section-animation">
             <div class="card">
                 <h2 class="card__title">
-                    <span class="card__title-icon">🎬</span>
                     How This Impact Happened
                 </h2>
                 <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-md);" id="anim-summary"></p>
@@ -403,11 +400,10 @@
             <div class="card">
                 <div class="flex items-center justify-between" style="margin-bottom:var(--space-sm);">
                     <h2 class="card__title" style="margin:0;">
-                        <span class="card__title-icon">🗺️</span>
                         Synthetic Elevation Map
                     </h2>
                     <span class="badge hidden" id="badge-asymmetric" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #b7791f;">
-                        ⚡ Oblique Impact: Directional Asymmetry Applied
+                        Oblique Impact: Directional Asymmetry Applied
                     </span>
                 </div>
                 <p id="terrain-description" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-md);">
@@ -440,7 +436,6 @@
         <section class="section hidden" id="section-profile">
             <div class="card">
                 <h2 class="card__title">
-                    <span class="card__title-icon">🌋</span>
                     Crater Cross-Section Profile
                 </h2>
                 <div class="chart-container" id="chart-profile"></div>
@@ -453,7 +448,6 @@
         <section class="section hidden" id="section-params-chart">
             <div class="card">
                 <h2 class="card__title">
-                    <span class="card__title-icon">📈</span>
                     Parameter &amp; Result Overview
                 </h2>
                 <div class="chart-container" id="chart-params"></div>
@@ -469,9 +463,9 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
-<script type="module" src="/static/impact-animation.js?v=2"></script>
+<script type="module" src="/static/impact-animation.js?v=3"></script>
 <script>
 // ---------------------------------------------------------------------------
 // State

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactor that made an observed lunar crater.">
     <title>LunaLab — Impactor Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <link rel="stylesheet" href="/static/styles.css?v=12">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .presets {
@@ -97,7 +97,7 @@
         <!-- Observation -->
         <section class="section">
             <div class="card">
-                <h2 class="card__title"><span class="card__title-icon">🔭</span> Observed crater</h2>
+                <h2 class="card__title">Observed crater</h2>
                 <div class="presets" id="presets"></div>
 
                 <form class="obs-form mt-lg" id="obs-form">
@@ -142,7 +142,7 @@
             <!-- Headline numbers -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">☄️</span> The impactor (median and 90% credible interval)</h2>
+                    <h2 class="card__title">The impactor (median and 90% credible interval)</h2>
                     <div class="results-grid mt-lg" id="headline"></div>
                     <p class="explain mt-md" id="headline-note" style="font-size:0.85rem;"></p>
                 </div>
@@ -151,7 +151,7 @@
             <!-- What the crater constrains -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🎯</span> What the crater tells us</h2>
+                    <h2 class="card__title">What the crater tells us</h2>
                     <p class="explain">
                         How much the observation narrowed each quantity, compared with what we assumed before
                         seeing it (the prior). 100% means pinned down; 0% means the crater says nothing about it.
@@ -163,7 +163,7 @@
             <!-- Degeneracy -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">〰️</span> The size–speed degeneracy</h2>
+                    <h2 class="card__title">The size–speed degeneracy</h2>
                     <p class="explain">
                         Each dot is an impactor consistent with the crater. A small fast one and a large slow one
                         dig the same hole, so the answer is a curve, not a point: the crater fixes roughly the
@@ -176,7 +176,7 @@
             <!-- Marginals -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">📊</span> Before and after the observation</h2>
+                    <h2 class="card__title">Before and after the observation</h2>
                     <p class="explain">Grey: the prior. Colour: the posterior, after weighing by the crater.</p>
                     <div class="marginals mt-md" id="marginals"></div>
                 </div>
@@ -185,7 +185,7 @@
             <!-- Method -->
             <section class="section">
                 <div class="card">
-                    <h2 class="card__title"><span class="card__title-icon">🧮</span> Method</h2>
+                    <h2 class="card__title">Method</h2>
                     <div class="explain" id="method"></div>
                 </div>
             </section>
@@ -201,7 +201,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=5"></script>
+<script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=10"></script>
 <script>
 // How each parameter is labelled, scaled for display, and plotted

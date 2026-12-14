@@ -65,16 +65,16 @@ def verify_password(password: str, salt: str, expected_hash: str) -> bool:
 def get_rank_for_level(level: int) -> str:
     """Calculate military/scientific commander rank title based on level."""
     if level >= 10:
-        return "Chief Lunar Director 🌟"
+        return "Chief Lunar Director"
     elif level >= 7:
-        return "Planetary Defense Commander 🛡️"
+        return "Planetary Defense Commander"
     elif level >= 5:
-        return "Senior Impact Physicist 🔬"
+        return "Senior Impact Physicist"
     elif level >= 3:
-        return "Lunar Exploration Officer 🚀"
+        return "Lunar Exploration Officer"
     elif level >= 2:
-        return "Surface Field Specialist 🌕"
-    return "Cadet Researcher 👨‍🚀"
+        return "Surface Field Specialist"
+    return "Cadet Researcher"
 
 
 # ---------------------------------------------------------------------------
@@ -325,7 +325,7 @@ def create_user(username: str, password: str, db_path: Optional[str] = None) -> 
         cursor = conn.execute(
             """
             INSERT INTO users (username, password_hash, salt, created_at, xp, level, rank_title)
-            VALUES (?, ?, ?, ?, 0, 1, 'Cadet Researcher 👨‍🚀')
+            VALUES (?, ?, ?, ?, 0, 1, 'Cadet Researcher')
             """,
             (username, pwd_hash, salt, created_at),
         )
