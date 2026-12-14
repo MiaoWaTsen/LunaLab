@@ -5,29 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Commander login lobby.">
     <title>LunaLab — Commander Login</title>
-    <link rel="stylesheet" href="/static/styles.css?v=7">
+    <link rel="stylesheet" href="/static/styles.css?v=8">
     <style>
+        /* On the site's lunar ground (styles.css body::before), like Massively's intro */
         .login-lobby {
+            position: relative;
+            z-index: 1;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: var(--space-md);
-            background: radial-gradient(ellipse 60% 45% at 50% 0%, rgba(124, 140, 255, 0.12) 0%, transparent 70%), var(--bg-primary);
+            color: #ffffff;
         }
+        /* Massively's logo: heavy uppercase in a thick white frame */
         .login-lobby__brand {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin-bottom: var(--space-sm);
+            font-family: var(--font-heading);
+            font-size: clamp(1.5rem, 4vw, 2.25rem);
+            font-weight: 900;
+            letter-spacing: 0.075em;
+            text-transform: uppercase;
+            line-height: 1;
+            color: #ffffff;
+            border: 5px solid #ffffff;
+            padding: 1rem 1.75rem;
+            margin-bottom: var(--space-lg);
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
         .login-lobby__tagline {
-            color: var(--text-muted);
-            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.85);
+            font-style: italic;
+            font-size: 1.05rem;
             margin-bottom: var(--space-xl);
             text-align: center;
         }

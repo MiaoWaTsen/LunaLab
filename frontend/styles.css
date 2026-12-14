@@ -124,18 +124,16 @@ main a:not(.btn):not([class*="card"]):hover {
     border-bottom-color: transparent;
 }
 
-/* Subtle animated background gradient */
+/* The ground: a lunar horizon at night (scripts/build_background.py),
+   fixed so the panel slides over it, under Massively's dot screen */
 body::before {
     content: '';
     position: fixed;
     inset: 0;
     background:
-        radial-gradient(ellipse 70% 50% at 15% -10%, rgba(124, 140, 255, 0.07) 0%, transparent 60%),
-        radial-gradient(1px 1px at 12% 22%, rgba(255,255,255,0.35) 50%, transparent 51%),
-        radial-gradient(1px 1px at 68% 14%, rgba(255,255,255,0.25) 50%, transparent 51%),
-        radial-gradient(1px 1px at 84% 62%, rgba(255,255,255,0.3) 50%, transparent 51%),
-        radial-gradient(1px 1px at 33% 78%, rgba(255,255,255,0.2) 50%, transparent 51%),
-        radial-gradient(1px 1px at 52% 46%, rgba(255,255,255,0.15) 50%, transparent 51%);
+        radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.2px) 0 0 / 4px 4px,
+        url('background.svg?v=1') center bottom / cover no-repeat,
+        var(--ground);
     pointer-events: none;
     z-index: 0;
 }
@@ -160,12 +158,20 @@ body::before {
     max-width: 800px;
 }
 
-/* The white panel every page sits in, on the dark ground */
+/* The white panel every page sits in, on the dark ground.  It rises into
+   place as the page opens, as Massively's content does once it has loaded. */
 main.container {
     background: var(--bg-card);
     max-width: 1200px;
     padding: var(--space-xl) clamp(1rem, 5vw, 4rem) var(--space-3xl);
-    margin-bottom: var(--space-3xl);
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-xl);
+    animation: panelIn 0.75s ease-out both;
+}
+
+@keyframes panelIn {
+    from { opacity: 0; transform: translateY(2rem); }
+    to   { opacity: 1; transform: none; }
 }
 
 /* --- Header / Navbar ------------------------------------------------ */
@@ -1321,7 +1327,18 @@ main.container {
     .user-badge__name { max-width: 9ch; }
 }
 @media (max-width: 560px) {
-    /* Room for the menu button, which names the page: icon-only brand */
+    /* Room for the menu button, which names the page in wide uppercase:
+       icon-only brand, and the language button shrinks to its globe, with
+       the menu laid invisibly over it so a tap still opens it */
     .navbar--js .navbar__brand { font-size: 0; gap: 0; }
-    .navbar__inner .lang-select__menu { max-width: 4.2em; }
+    .navbar--js .navbar__toggle { letter-spacing: 0.03em; padding: 8px 8px; gap: 8px; }
+    .navbar__inner .lang-select { position: relative; padding: 6px 9px; }
+    .navbar__inner .lang-select__menu {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        opacity: 0;
+    }
+    .navbar__inner .lang-select:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
