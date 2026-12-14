@@ -315,9 +315,18 @@ def test_inference_shows_the_last_preset_clicked(page, server):
     wait_url(page, f"{base}/")
     goto(page, f"{base}/inference")
     page.wait_for_selector("#inf-content:not(.hidden)")
+    # Count the two answers: networkidle cannot, since the page reached it
+    # at load and wait_for_load_state returns at once (a slow CI read the
+    # note before either answer came)
+    answered = []
+    page.on("requestfinished", lambda r: answered.append(r.url) if "/api/inference" in r.url else None)
     page.click(".preset[data-id='2013-flash']")      # ~1M samples: the slow one
     page.click(".preset[data-id='linne']")           # 300k samples: answers first
-    page.wait_for_load_state("networkidle")
+    for _ in range(600):
+        if len(answered) >= 2:
+            break
+        page.wait_for_timeout(100)
+    assert len(answered) >= 2, "the two inferences never both answered"
     page.wait_for_timeout(300)
     note = page.inner_text("#headline-note")
     assert note.startswith("2,200 m") and "flash" not in note
