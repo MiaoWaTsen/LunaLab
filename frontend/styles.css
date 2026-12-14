@@ -1,50 +1,61 @@
 /* ===================================================================
    LunaLab — Design System
-   A scientific, modern, space-inspired dark theme.
+   After "Massively" by HTML5 UP (html5up.net, CC BY 3.0): a white panel of
+   content on the dark lunar ground, heavy uppercase headings, a serif body,
+   square buttons outlined in ink that turn cyan under the pointer.
    =================================================================== */
 
 /* --- Google Fonts --------------------------------------------------- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Noto Sans/Serif TC carry the Traditional Chinese the Latin faces lack */
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Sans+3:wght@400;600;900&family=Noto+Sans+TC:wght@500;900&family=Noto+Serif+TC:wght@300;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* --- CSS Custom Properties ------------------------------------------ */
 :root {
-    /* Native controls (select menus, number spinners, scrollbars) follow the theme */
-    color-scheme: dark;
+    /* The panel, where nearly everything sits, is light */
+    color-scheme: light;
 
-    /* Colour palette — night side of the Moon */
-    --bg-primary:       #0b0e14;
-    --bg-secondary:     #10141c;
-    --bg-card:          #141923;
-    --bg-card-hover:    #19202c;
-    --bg-input:         #0f131b;
-    --bg-overlay:       rgba(11, 14, 20, 0.92);
+    /* The ground behind the panel, the navbar and the footer strip */
+    --ground:           #212931;
+    --ground-deep:      #1e252d;
 
-    --border-primary:   #222a37;
-    --border-hover:     #323c4d;
-    --border-accent:    #7c8cff;
+    /* Inside the panel */
+    --bg-primary:       #212931;
+    --bg-secondary:     #f5f5f5;
+    --bg-card:          #ffffff;
+    --bg-card-hover:    #ffffff;
+    --bg-input:         #ffffff;
+    --bg-overlay:       rgba(30, 37, 45, 0.85);
 
-    --text-primary:     #dfe4ec;
-    --text-secondary:   #a0aaba;
-    --text-muted:       #6b7486;
-    --text-heading:     #f4f6fa;
+    --border-primary:   #e2e2e2;
+    --border-hover:     #b3b7bb;
+    --border-accent:    #18bfef;
 
-    /* Accent colours — one primary accent, the rest for data/status only */
-    --accent-indigo:    #7c8cff;
-    --accent-indigo-hover: #9aa6ff;
-    --accent-indigo-glow: rgba(124, 140, 255, 0.16);
-    --accent-cyan:      #67d4e8;
-    --accent-cyan-glow: rgba(103, 212, 232, 0.12);
-    --accent-emerald:   #4fd1a5;
-    --accent-amber:     #f2c66d;
-    --accent-rose:      #f47185;
+    --text-primary:     #212931;
+    --text-secondary:   #5c636b;
+    --text-muted:       #8a9097;
+    --text-heading:     #212931;
 
-    /* Gradients */
-    --gradient-primary: linear-gradient(180deg, #8a98ff 0%, #6f7ff5 100%);
-    --gradient-header:  rgba(11, 14, 20, 0.78);
+    /* One accent, Massively's cyan.  The --accent-indigo* names are older
+       than the palette; they now hold the accent.  The rest are for data and
+       status only, dark enough to read on white. */
+    --accent:           #18bfef;
+    --accent-indigo:    #18bfef;
+    --accent-indigo-hover: #0fa6d2;
+    --accent-indigo-glow: rgba(24, 191, 239, 0.14);
+    --accent-cyan:      #0e8fb8;
+    --accent-cyan-glow: rgba(14, 143, 184, 0.1);
+    --accent-emerald:   #1f9a70;
+    --accent-amber:     #a36a00;
+    --accent-rose:      #d2405b;
+
+    /* Gradients (kept as names; Massively is flat) */
+    --gradient-primary: #212931;
+    --gradient-header:  rgba(30, 37, 45, 0.94);
     --gradient-card:    var(--bg-card);
 
-/* Typography */
-    --font-sans:  'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    /* Typography */
+    --font-heading: 'Source Sans 3', 'Source Sans Pro', 'Noto Sans TC', Helvetica, sans-serif;
+    --font-sans:  'Merriweather', 'Noto Serif TC', Georgia, serif;
     --font-mono:  'JetBrains Mono', 'Fira Code', monospace;
 
     /* Spacing */
@@ -56,22 +67,22 @@
     --space-2xl:  3rem;
     --space-3xl:  4rem;
 
-    /* Border radius */
-    --radius-sm:  6px;
-    --radius-md:  10px;
-    --radius-lg:  16px;
-    --radius-xl:  24px;
+    /* Square corners throughout */
+    --radius-sm:  0;
+    --radius-md:  0;
+    --radius-lg:  0;
+    --radius-xl:  0;
 
-    /* Shadows */
-    --shadow-sm:  0 1px 3px rgba(0,0,0,0.3);
-    --shadow-md:  0 4px 12px rgba(0,0,0,0.4);
-    --shadow-lg:  0 8px 30px rgba(0,0,0,0.5);
-    --shadow-glow: 0 0 0 1px var(--accent-indigo-glow), 0 8px 24px rgba(0,0,0,0.35);
+    /* Shadows: only things that float (toasts, menus, dialogs) */
+    --shadow-sm:  none;
+    --shadow-md:  0 0.125rem 0.75rem rgba(30, 37, 45, 0.15);
+    --shadow-lg:  0 0.25rem 1.5rem rgba(30, 37, 45, 0.25);
+    --shadow-glow: 0 0 0 2px var(--accent);
 
-    /* Transitions */
-    --transition-fast: 150ms ease;
-    --transition-base: 250ms ease;
-    --transition-slow: 400ms ease;
+    /* Transitions: Massively's 0.2s ease-in-out */
+    --transition-fast: 0.2s ease-in-out;
+    --transition-base: 0.2s ease-in-out;
+    --transition-slow: 0.5s ease;
 }
 
 /* --- Reset & Base --------------------------------------------------- */
@@ -92,10 +103,25 @@ html {
 
 body {
     font-family: var(--font-sans);
-    background: var(--bg-primary);
+    font-weight: 300;
+    background: var(--ground);
     color: var(--text-primary);
-    line-height: 1.6;
+    line-height: 1.75;
     min-height: 100vh;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-heading); }
+
+/* Links: a dotted underline that gives way to the accent */
+main a:not(.btn):not([class*="card"]) {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+main a:not(.btn):not([class*="card"]):hover {
+    color: var(--accent);
+    border-bottom-color: transparent;
 }
 
 /* Subtle animated background gradient */
@@ -134,10 +160,19 @@ body::before {
     max-width: 800px;
 }
 
+/* The white panel every page sits in, on the dark ground */
+main.container {
+    background: var(--bg-card);
+    max-width: 1200px;
+    padding: var(--space-xl) clamp(1rem, 5vw, 4rem) var(--space-3xl);
+    margin-bottom: var(--space-3xl);
+}
+
 /* --- Header / Navbar ------------------------------------------------ */
 .navbar {
     background: var(--gradient-header);
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 0;
+    color: #ffffff;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     position: sticky;
@@ -157,10 +192,12 @@ body::before {
     align-items: center;
     gap: 10px;
     text-decoration: none;
-    color: var(--text-heading);
-    font-weight: 650;
-    font-size: 1.1rem;
-    letter-spacing: -0.01em;
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-weight: 900;
+    font-size: 1.05rem;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
     flex-shrink: 0;
 }
 
@@ -189,35 +226,36 @@ body::before {
 }
 
 .navbar__link {
-    color: var(--text-secondary);
+    color: #ffffff;
     text-decoration: none;
     padding: 6px 12px;
-    border-radius: var(--radius-sm);
-    font-size: 0.88rem;
-    font-weight: 500;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    height: 60px;
     transition: color var(--transition-fast), background var(--transition-fast);
     position: relative;
     white-space: nowrap;
 }
 
 .navbar__link:hover {
-    color: var(--text-heading);
-    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
 }
 
+/* The current page: a white tab, as in Massively */
 .navbar__link--active {
-    color: var(--text-heading);
+    color: var(--ground-deep);
+    background: #ffffff;
 }
 
-.navbar__link--active::after {
-    content: '';
-    position: absolute;
-    bottom: -13px;
-    left: 12px;
-    right: 12px;
-    height: 2px;
-    background: var(--accent-indigo);
-    border-radius: 1px;
+.navbar__link--active:hover {
+    color: var(--accent);
+    background: #ffffff;
 }
 
 /* --- Page Header ---------------------------------------------------- */
@@ -226,26 +264,29 @@ body::before {
 }
 
 .page-header__title {
-    font-size: 1.85rem;
-    font-weight: 650;
+    font-family: var(--font-heading);
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 900;
+    line-height: 1.1;
     color: var(--text-heading);
-    letter-spacing: -0.025em;
-    margin-bottom: var(--space-xs);
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-md);
 }
 
 .page-header__subtitle {
-    font-size: 0.95rem;
+    font-size: 1rem;
+    font-style: italic;
     color: var(--text-secondary);
-    max-width: 600px;
+    max-width: 640px;
 }
 
 /* --- Cards ---------------------------------------------------------- */
 .card {
     background: var(--gradient-card);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-lg);
+    border: 2px solid var(--border-primary);
+    border-radius: 0;
     padding: var(--space-xl);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 30px rgba(0,0,0,0.25);
     transition: border-color var(--transition-base);
 }
 
@@ -258,8 +299,11 @@ body::before {
 }
 
 .card__title {
-    font-size: 1.02rem;
-    font-weight: 600;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
     color: var(--text-heading);
     margin-bottom: var(--space-lg);
     display: flex;
@@ -275,8 +319,8 @@ body::before {
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    border: 0;
     font-size: 0.85rem;
 }
 
@@ -302,22 +346,27 @@ body::before {
 }
 
 .form-label {
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--text-secondary);
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    color: var(--text-primary);
 }
 
 .form-label__unit {
     font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
     font-size: 0.8rem;
 }
 
 .form-input {
     background: var(--bg-input);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-sm);
-    padding: 0.7rem 0.9rem;
+    border: 2px solid var(--border-primary);
+    border-radius: 0;
+    padding: 0.65rem 0.9rem;
     color: var(--text-primary);
     font-family: var(--font-mono);
     font-size: 0.9rem;
@@ -331,8 +380,7 @@ body::before {
 }
 
 .form-input:focus {
-    border-color: var(--accent-indigo);
-    box-shadow: 0 0 0 3px var(--accent-indigo-glow);
+    border-color: var(--accent);
 }
 
 .form-input--error {
@@ -347,32 +395,45 @@ body::before {
 }
 
 /* --- Buttons -------------------------------------------------------- */
+/* Massively's button: square, outlined by an inset shadow, uppercase */
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
-    padding: 0.7rem 1.4rem;
+    min-height: 3rem;
+    padding: 0 2rem;
     border: none;
-    border-radius: var(--radius-sm);
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-    font-weight: 600;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 2px var(--text-primary);
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: all var(--transition-fast);
+    transition: background-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
     text-decoration: none;
     white-space: nowrap;
 }
 
+.btn:hover {
+    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
+}
+
 .btn--primary {
-    background: var(--gradient-primary);
-    color: #0b0e14;
-    box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 4px 14px rgba(124, 140, 255, 0.25);
+    background: var(--text-primary);
+    color: #ffffff;
+    box-shadow: none;
 }
 
 .btn--primary:hover {
-    filter: brightness(1.06);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 6px 18px rgba(124, 140, 255, 0.32);
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: none;
 }
 
 .btn--primary:active {
@@ -380,41 +441,34 @@ body::before {
 }
 
 .btn--secondary {
-    background: transparent;
     color: var(--text-secondary);
-    border: 1px solid var(--border-primary);
-}
-
-.btn--secondary:hover {
-    border-color: var(--border-hover);
-    color: var(--text-primary);
-    background: rgba(255,255,255,0.03);
+    box-shadow: inset 0 0 0 2px var(--border-primary);
 }
 
 .btn--ghost {
-    background: transparent;
-    color: var(--accent-indigo);
-    padding: 0.5rem 0.8rem;
+    box-shadow: none;
+    padding: 0 0.8rem;
 }
 
 .btn--ghost:hover {
-    background: var(--accent-indigo-glow);
+    box-shadow: none;
 }
 
 .btn--danger {
-    background: transparent;
     color: var(--accent-rose);
-    border: 1px solid rgba(244, 63, 94, 0.3);
+    box-shadow: inset 0 0 0 2px var(--accent-rose);
 }
 
 .btn--danger:hover {
-    background: rgba(244, 63, 94, 0.1);
+    color: #ffffff;
+    background: var(--accent-rose);
+    box-shadow: none;
 }
 
 .btn--lg {
-    padding: 0.85rem 2rem;
-    font-size: 1rem;
-    border-radius: var(--radius-md);
+    min-height: 3.5rem;
+    padding: 0 2.5rem;
+    font-size: 0.9rem;
 }
 
 .btn--full {
@@ -444,9 +498,9 @@ body::before {
     width: 100% !important;
     height: auto !important;
     padding: 12px 14px !important;
-    background: var(--bg-secondary) !important;
-    border: 1px solid var(--border-primary) !important;
-    border-radius: var(--radius-md) !important;
+    background: var(--bg-card) !important;
+    border: 2px solid var(--border-primary) !important;
+    border-radius: 0 !important;
     box-sizing: border-box !important;
     cursor: pointer;
     transition: all var(--transition-fast) !important;
@@ -454,13 +508,15 @@ body::before {
 }
 
 .preset-card:hover {
-    border-color: var(--border-hover) !important;
-    background: var(--bg-card-hover) !important;
+    border-color: var(--accent) !important;
 }
 
 .preset-card__title {
+    font-family: var(--font-heading);
     font-size: 0.88rem;
-    font-weight: 600;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     line-height: 1.35;
     margin-bottom: 4px;
     display: block;
@@ -484,8 +540,8 @@ body::before {
 }
 
 .result-metric {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    border: 2px solid var(--border-primary);
     border-radius: var(--radius-md);
     padding: var(--space-md) var(--space-lg);
     display: flex;
@@ -498,15 +554,17 @@ body::before {
 }
 
 .result-metric__value {
-    font-family: var(--font-sans);
-    font-size: 1.45rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
     color: var(--text-heading);
     font-variant-numeric: tabular-nums;
 }
 
 .result-metric__label {
+    font-family: var(--font-heading);
+    font-weight: 900;
     font-size: 0.72rem;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -523,17 +581,18 @@ body::before {
 .data-table th {
     text-align: left;
     padding: var(--space-md);
-    color: var(--text-muted);
-    font-weight: 500;
+    color: var(--text-primary);
+    font-family: var(--font-heading);
+    font-weight: 900;
     font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 2px solid var(--border-primary);
 }
 
 .data-table td {
     padding: var(--space-md);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid var(--border-primary);
     color: var(--text-secondary);
 }
 
@@ -541,8 +600,8 @@ body::before {
     transition: background var(--transition-fast);
 }
 
-.data-table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.02);
+.data-table tbody tr:nth-child(2n + 1) {
+    background: rgba(220, 220, 220, 0.25);
 }
 
 /* Wide tables scroll inside their card instead of widening the page */
@@ -558,14 +617,13 @@ body::before {
 }
 
 .data-table__link {
-    color: var(--accent-indigo);
+    color: var(--text-primary);
     text-decoration: none;
     font-weight: 500;
 }
 
 .data-table__link:hover {
     color: var(--accent-indigo-hover);
-    text-decoration: underline;
 }
 
 /* --- Badges --------------------------------------------------------- */
@@ -580,7 +638,7 @@ body::before {
 }
 
 .badge--model {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--bg-secondary);
     color: var(--text-secondary);
     border: 1px solid var(--border-primary);
 }
@@ -595,14 +653,15 @@ body::before {
 }
 
 .badge--warning {
-    background: rgba(251, 191, 36, 0.12);
+    background: rgba(242, 198, 109, 0.25);
     color: var(--accent-amber);
 }
 
 /* --- Disclaimer ----------------------------------------------------- */
 .disclaimer {
-    background: rgba(251, 191, 36, 0.06);
-    border: 1px solid rgba(251, 191, 36, 0.2);
+    background: rgba(242, 198, 109, 0.14);
+    border: 0;
+    border-left: 3px solid #e0a930;
     border-radius: var(--radius-sm);
     padding: var(--space-md) var(--space-lg);
     font-size: 0.82rem;
@@ -625,7 +684,7 @@ body::before {
 }
 
 .warnings-list__item {
-    background: rgba(251, 191, 36, 0.06);
+    background: rgba(242, 198, 109, 0.14);
     border-left: 3px solid var(--accent-amber);
     padding: var(--space-sm) var(--space-md);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -705,8 +764,8 @@ body::before {
 
 /* --- Chart Container ------------------------------------------------ */
 .chart-container {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    border: 2px solid var(--border-primary);
     border-radius: var(--radius-md);
     padding: var(--space-sm);
     margin-top: var(--space-lg);
@@ -788,7 +847,6 @@ body::before {
         padding: 0 var(--space-md) 6px;
     }
     .navbar__links::-webkit-scrollbar { display: none; }
-    .navbar__link--active::after { bottom: -6px; }
     .user-badge__xp { display: none; }
     .page-header { padding: var(--space-xl) 0 var(--space-lg); }
     .page-header__title { font-size: 1.5rem; }
@@ -824,13 +882,17 @@ body::before {
 }
 
 /* --- Footer --------------------------------------------------------- */
+/* Under the panel, on the ground: Massively's copyright line */
 .footer {
     margin-top: auto;
-    padding: var(--space-xl) 0;
-    border-top: 1px solid var(--border-primary);
+    padding: var(--space-xl) 0 var(--space-3xl);
     text-align: center;
+    font-family: var(--font-heading);
+    font-weight: 900;
     font-size: 0.78rem;
-    color: var(--text-muted);
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
 }
 
 /* --- Hero Section (Dashboard) --------------------------------------- */
@@ -840,14 +902,13 @@ body::before {
 }
 
 .hero__title {
-    font-size: 2.8rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    margin-bottom: var(--space-sm);
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-family: var(--font-heading);
+    font-size: clamp(2.6rem, 7vw, 5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-md);
 }
 
 .hero__tagline {
@@ -909,9 +970,9 @@ body::before {
 
 .modal-card {
     background: var(--bg-card);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--shadow-lg);
     width: 100%;
     max-width: 440px;
     padding: var(--space-xl);
@@ -925,8 +986,11 @@ body::before {
 }
 
 .modal-title {
+    font-family: var(--font-heading);
     font-size: 1.15rem;
-    font-weight: 600;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
     color: var(--text-heading);
     display: flex;
     align-items: center;
@@ -967,9 +1031,9 @@ body::before {
     transition: all var(--transition-fast);
 }
 .auth-tab.active {
-    background: var(--bg-card-hover);
+    background: var(--bg-card);
     color: var(--text-heading);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    box-shadow: inset 0 0 0 2px var(--text-primary);
 }
 
 .user-badge {
@@ -1066,10 +1130,10 @@ body::before {
     border-radius: 50%;
     margin: 0 auto var(--space-sm);
 }
-.grade-badge--s { color: rgb(242, 198, 109); border: 2px solid rgba(242, 198, 109, 0.7); background: rgba(242, 198, 109, 0.1); }
-.grade-badge--a { color: rgb(79, 209, 165); border: 2px solid rgba(79, 209, 165, 0.7); background: rgba(79, 209, 165, 0.1); }
-.grade-badge--b { color: rgb(103, 212, 232); border: 2px solid rgba(103, 212, 232, 0.7); background: rgba(103, 212, 232, 0.1); }
-.grade-badge--c { color: rgb(244, 113, 133); border: 2px solid rgba(244, 113, 133, 0.7); background: rgba(244, 113, 133, 0.1); }
+.grade-badge--s { color: #a36a00; border: 2px solid #e0a930; background: rgba(242, 198, 109, 0.15); }
+.grade-badge--a { color: #1f9a70; border: 2px solid #4fd1a5; background: rgba(79, 209, 165, 0.12); }
+.grade-badge--b { color: #0e8fb8; border: 2px solid #18bfef; background: rgba(24, 191, 239, 0.1); }
+.grade-badge--c { color: #d2405b; border: 2px solid #f47185; background: rgba(244, 113, 133, 0.12); }
 
 
 /* --- Keyboard focus -------------------------------------------------- */
@@ -1116,17 +1180,19 @@ body::before {
     align-items: center;
     gap: 10px;
     background: none;
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-sm);
-    color: var(--text-heading);
-    font: inherit;
-    font-size: 0.88rem;
-    font-weight: 500;
-    padding: 7px 12px;
+    border: 0;
+    box-shadow: inset 0 0 0 2px #ffffff;
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    padding: 8px 14px;
     cursor: pointer;
     min-width: 0;
 }
-.navbar__toggle:hover { border-color: var(--border-hover); }
+.navbar__toggle:hover { color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .navbar__toggle-label {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1173,8 +1239,8 @@ body::before {
         flex-direction: column;
         gap: 2px;
         padding: var(--space-sm) var(--space-md) var(--space-md);
-        background: var(--bg-secondary);
-        border-bottom: 1px solid var(--border-primary);
+        background: var(--ground-deep);
+        border-bottom: 0;
         box-shadow: var(--shadow-lg);
     }
     .navbar--js.navbar--open .navbar__links {
@@ -1183,11 +1249,10 @@ body::before {
     }
     .navbar--js .navbar__link {
         display: block;
+        height: auto;
         padding: 12px 14px;
-        font-size: 0.95rem;
+        font-size: 0.85rem;
     }
-    .navbar--js .navbar__link--active { background: var(--accent-indigo-glow); }
-    .navbar--js .navbar__link--active::after { display: none; }
 }
 /* On a phone the menu button names the current page: give it the room */
 @media (max-width: 480px) {
@@ -1252,7 +1317,6 @@ body::before {
 @media (min-width: 1201px) and (max-width: 1400px) {
     .navbar__inner { gap: var(--space-md); }
     .navbar__link { padding: 6px 8px; }
-    .navbar__link--active::after { left: 8px; right: 8px; }
     .navbar__inner .lang-select__menu { max-width: 5.2em; }
     .user-badge__name { max-width: 9ch; }
 }

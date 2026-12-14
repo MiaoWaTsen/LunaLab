@@ -110,9 +110,13 @@ def canvas_pixels(page):
     sits at y = 351.66 the image starts at 351: without this origin every
     position read off the image is off by up to a pixel (~0.3° on the Moon).
     """
-    box = page.locator("#moon-container canvas").bounding_box()
+    canvas = page.locator("#moon-container canvas")
+    # The screenshot scrolls the canvas into view; measure it where it will be,
+    # or every later click lands off by the scroll
+    canvas.scroll_into_view_if_needed()
+    box = canvas.bounding_box()
     origin = (math.floor(box["x"]), math.floor(box["y"]))
-    png = page.locator("#moon-container canvas").screenshot()
+    png = canvas.screenshot()
     return origin, np.asarray(Image.open(io.BytesIO(png)).convert("RGB"), float)
 
 

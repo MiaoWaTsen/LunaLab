@@ -130,7 +130,8 @@ def test_tycho_preset_produces_complex_crater(page, server):
     page.click(".preset-card:has-text('Tycho')")
     page.click("#btn-run")
     page.wait_for_selector("#section-results:not(.hidden)", timeout=15000)
-    assert page.inner_text("#result-crater-type") == "Complex crater"
+    # text_content: the words themselves, not as CSS sets them (uppercase)
+    assert page.text_content("#result-crater-type").strip() == "Complex crater"
     assert "km" in page.inner_text("#res-crater-diam")
     # +15 XP shows up in the navbar badge
     page.wait_for_function("document.querySelector('.user-badge__xp')?.textContent.startsWith('15')")
@@ -462,7 +463,7 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
         wait_url(page, f"{base}/")
         toggle = page.locator(".navbar__toggle")
         toggle.wait_for()
-        assert toggle.inner_text().strip() == "3D Moon"          # names the current page
+        assert toggle.text_content().strip() == "3D Moon"        # names the current page
         assert not page.locator(".navbar__links").is_visible()   # collapsed until asked for
 
         toggle.click()
@@ -474,7 +475,7 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
         page.click(".navbar__link:has-text('History')")
         wait_url(page, f"{base}/history")
         page.locator(".navbar__toggle").wait_for()
-        assert page.locator(".navbar__toggle").inner_text().strip() == "History"
+        assert page.locator(".navbar__toggle").text_content().strip() == "History"
 
         # No page scrolls sideways on a phone
         for path in ("/", "/experiment", "/challenge", "/batch", "/history", "/surface-age"):
@@ -507,13 +508,13 @@ def test_language_button_translates_the_page_and_the_choice_persists(page, serve
     wait_url(page, f"{base}/")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
-    assert page.inner_text(".page-header__title") == "Batch Inference"
+    assert page.text_content(".page-header__title").strip() == "Batch Inference"
     # Only the two languages the site is written for
     assert page.eval_on_selector_all(".lang-select__menu option", "os => os.map(o => o.value)") == ["en", "zh-TW"]
 
     choose_language(page, "zh-TW")
-    assert page.inner_text(".page-header__title") == "批次反演"
-    assert page.inner_text(".navbar__link--active") == "批次"
+    assert page.text_content(".page-header__title").strip() == "批次反演"
+    assert page.text_content(".navbar__link--active").strip() == "批次"
     assert page.title() == "LunaLab — 批次反演"
     assert page.get_attribute("label[for='in-seed']", "title") == "相同的種子會得到完全相同的結果"
     # The card title keeps its icon element; only the words change
@@ -530,7 +531,7 @@ def test_language_button_translates_the_page_and_the_choice_persists(page, serve
 
     # Switching back restores the English source
     choose_language(page, "en")
-    assert page.inner_text(".page-header__title") == "Experiment History"
+    assert page.text_content(".page-header__title").strip() == "Experiment History"
     assert page.title() == "LunaLab — Experiment History"
 
 
