@@ -523,6 +523,21 @@ def test_crater_equilibrium_reaches_the_apollo_15_equilibrium(db):
     # once); tests/test_equilibrium.py checks the average against theory
     assert 0.3 < result["final_ratio"][0] < 2.5
     assert result["settled"][0] and result["lifetime"][0] < 0.2
+    # The slope's error comes from the scatter between the two runs
+    slope = result["slope"]
+    assert len(slope["beta_runs"]) == 2
+    assert slope["beta_error"] == pytest.approx(abs(slope["beta_runs"][0] - slope["beta_runs"][1]) / 2)
+    assert min(slope["beta_runs"]) - 0.05 < slope["beta"] < max(slope["beta_runs"]) + 0.05
+
+
+def test_crater_equilibrium_gives_no_slope_error_from_a_single_run():
+    class Ctx:
+        def progress(self, fraction):
+            pass
+
+    slope = JOB_TYPES["crater_equilibrium"].run(EquilibriumParams(size=500.0, runs=1), Ctx())["slope"]
+    assert len(slope["beta_runs"]) == 1
+    assert slope["beta_error"] is None
 
 
 def test_crater_equilibrium_is_reproducible(db):

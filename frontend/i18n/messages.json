@@ -586,7 +586,7 @@
 "Wear reach": [null, "磨損範圍"],
 "Counts of craters larger than each radius. Small craters follow production at first, then stop at the equilibrium line while production keeps rising. Theory here counts only the crater sizes simulated, so it is the fair comparison.": [null, "大於各半徑的撞擊坑數量。小撞擊坑一開始跟著產生量增加，之後停在平衡線上，產生量卻持續上升。這裡的理論只計入模擬的撞擊坑大小，才是公平的比較。"],
 "Exposure": [null, "曝露程度"],
-"Slope, simulated": [null, "斜率，模擬"],
+"Slope, simulated (± standard error between runs)": [null, "斜率，模擬（± 各 run 之間的標準誤）"],
 "Slope, theory over the same sizes": [null, "斜率，同一範圍的理論"],
 "Equilibrium, % of geometric saturation": [null, "平衡密度占幾何飽和的百分比"],
 "Simulated ÷ theory, smallest craters": [null, "模擬 ÷ 理論，最小的撞擊坑"],

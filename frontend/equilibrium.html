@@ -198,7 +198,7 @@
                     <div class="chart-container" id="chart-sfd"></div>
                     <div class="summary-grid mt-md">
                         <div>
-                            <div class="summary-item__label">Slope, simulated</div>
+                            <div class="summary-item__label">Slope, simulated (± standard error between runs)</div>
                             <div class="summary-item__value" id="sum-beta" data-no-i18n>–</div>
                         </div>
                         <div>
@@ -423,7 +423,10 @@ async function showSelected() {
 
 function renderSummary(result) {
     const slope = result.slope;
-    document.getElementById('sum-beta').textContent = slope ? formatNumber(slope.beta, 2) : '–';
+    // ± one standard error from the scatter between runs (none with a single run)
+    document.getElementById('sum-beta').textContent = !slope ? '–'
+        : slope.beta_error == null ? formatNumber(slope.beta, 2)
+        : `${formatNumber(slope.beta, 2)} ± ${formatNumber(slope.beta_error, 2)}`;
     document.getElementById('sum-beta-theory').textContent = slope ? formatNumber(slope.beta_analytic, 2) : '–';
     document.getElementById('sum-saturation').textContent = `${formatNumber(result.model.saturation_fraction * 100, 1)}%`;
     const ratio = result.final_ratio[0];

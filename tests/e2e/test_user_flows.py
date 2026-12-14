@@ -428,6 +428,14 @@ def test_equilibrium_job_runs_and_draws_its_result(page, server):
     assert page.inner_text("#jobs-body tr td:nth-child(3)") == "5"
     assert page.inner_text("#sum-saturation") == "2.2%"
     assert page.inner_text("#sum-ratio") != "–"
+    # One run has no scatter to give the slope an error
+    beta = page.inner_text("#sum-beta")
+    assert beta != "–" and "±" not in beta
+    # With more runs the error follows the slope
+    page.evaluate("""() => renderSummary({...currentResult,
+        slope: {...currentResult.slope, beta: 1.9, beta_error: 0.081}})""")
+    assert page.inner_text("#sum-beta") == "1.9 ± 0.08"
+    page.evaluate("() => renderSummary(currentResult)")
 
     # The slider steps back through the exposure
     assert page.inner_text("#time-value") == "X = 1.00"

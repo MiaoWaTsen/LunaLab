@@ -128,6 +128,25 @@ def _floats(values) -> list:
     return [None if not math.isfinite(v) else float(v) for v in np.asarray(values, dtype=float).ravel()]
 
 
+def _slope_scatter(radii, final_density, settled, lo: float, hi: float) -> dict:
+    """
+    Each run's own slope, and the standard error of their mean.
+
+    The craters of one run are not independent samples: a large crater
+    erases many small ones at once, so an error computed as if they were
+    (counting statistics, or a likelihood fit to every radius) comes out
+    several times too small.  Independent runs are independent, so their
+    scatter is an honest error; with few runs it is itself rough.
+    """
+    per_run = []
+    for density in final_density:
+        use = settled & (density > 0)
+        if use.sum() >= 2:
+            per_run.append(float(fit_slope(radii[use], density[use], lo, hi)[0]))
+    error = float(np.std(per_run, ddof=1) / math.sqrt(len(per_run))) if len(per_run) >= 2 else None
+    return {"beta_runs": per_run, "beta_error": error}
+
+
 def run_equilibrium(params: EquilibriumParams, ctx: JobContext) -> dict:
     model = params.model()
     r_max = params.size / (2.0 * model.f_e)
@@ -158,7 +177,7 @@ def run_equilibrium(params: EquilibriumParams, ctx: JobContext) -> dict:
         # The finite range of crater sizes bends the analytical curve too: compare like with like
         beta_analytic, _ = fit_slope(radii[settled], in_range[settled], lo, hi)
         slope = {"beta": float(beta), "n_eq1": float(coefficient), "beta_analytic": float(beta_analytic),
-                 "r_from": float(lo), "r_to": float(hi)}
+                 "r_from": float(lo), "r_to": float(hi), **_slope_scatter(radii, density[:, -1], settled, lo, hi)}
 
     return {
         "model": {
