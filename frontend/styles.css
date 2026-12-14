@@ -288,6 +288,32 @@ main.container {
     max-width: 640px;
 }
 
+/* An intro on the ground above the panel, as on Massively's front page:
+   white, centred, heavier than a page header.  The home page uses one. */
+.intro {
+    position: relative;
+    text-align: center;
+    color: #ffffff;
+    padding: var(--space-2xl) var(--space-md) 0;
+    animation: panelIn 0.75s ease-out both;
+}
+
+.intro .page-header__title {
+    color: #ffffff;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    line-height: 1;
+}
+
+.intro .page-header__subtitle {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1.1rem;
+    margin: 0 auto;
+}
+
+.intro + main.container {
+    margin-top: var(--space-xl);
+}
+
 /* --- Cards ---------------------------------------------------------- */
 .card {
     background: var(--gradient-card);
@@ -476,6 +502,13 @@ main.container {
     min-height: 3.5rem;
     padding: 0 2.5rem;
     font-size: 0.9rem;
+}
+
+/* Small buttons in a row of choices (the Moon's landmarks, its lighting) */
+.btn--sm {
+    min-height: 2.25rem;
+    padding: 0 1rem;
+    font-size: 0.72rem;
 }
 
 .btn--full {
@@ -857,6 +890,12 @@ main.container {
     .user-badge__xp { display: none; }
     .page-header { padding: var(--space-xl) 0 var(--space-lg); }
     .page-header__title { font-size: 1.5rem; }
+    /* keep the home intro short enough that the Moon still shows on a phone */
+    .intro { padding: var(--space-lg) var(--space-md) 0; }
+    .intro .page-header__title { font-size: 1.9rem; margin-bottom: var(--space-sm); }
+    .intro .page-header__subtitle { font-size: 0.9rem; }
+    .intro + main.container { margin-top: var(--space-lg); }
+    .btn--sm { min-height: 2rem; padding: 0 0.6rem; font-size: 0.66rem; letter-spacing: 0.04em; }
     .card { padding: var(--space-lg); }
     .toast-container {
         left: var(--space-md);

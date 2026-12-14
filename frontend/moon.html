@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LunaLab — Select Impact Location</title>
-    <link rel="stylesheet" href="/static/styles.css?v=9">
+    <link rel="stylesheet" href="/static/styles.css?v=10">
     <script type="importmap">
     {
       "imports": {
@@ -100,13 +100,15 @@
         </div>
     </nav>
 
+    <!-- Massively's intro, short enough to leave the Moon on the first screen -->
+    <section class="page-header intro">
+        <h1 class="page-header__title">Select Impact Location</h1>
+        <p class="page-header__subtitle">
+            Drag to rotate, scroll to zoom. Click (without dragging) to place the impact site.
+        </p>
+    </section>
+
     <main class="container">
-        <div class="page-header">
-            <h1 class="page-header__title">Select Impact Location</h1>
-            <p class="page-header__subtitle">
-                Drag to rotate, scroll to zoom. Click (without dragging) to place the impact site.
-            </p>
-        </div>
 
         <div class="card">
             <div class="flex items-center justify-between" style="margin-bottom:var(--space-sm);">
@@ -122,23 +124,23 @@
             <!-- Quick Landmarks for Educational Interactivity -->
             <div style="margin-bottom: var(--space-sm); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">📍 Quick Landmarks:</span>
-                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="-43.3" data-lon="-11.2" style="font-size: 0.75rem; padding: 4px 10px;">
+                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="-43.3" data-lon="-11.2">
                     Tycho Crater (-43.3°, -11.2°)
                 </button>
-                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="9.7" data-lon="-20.1" style="font-size: 0.75rem; padding: 4px 10px;">
+                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="9.7" data-lon="-20.1">
                     Copernicus (9.7°, -20.1°)
                 </button>
-                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="0.7" data-lon="23.5" style="font-size: 0.75rem; padding: 4px 10px;">
+                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="0.7" data-lon="23.5">
                     Apollo 11 Mare Tranquillitatis (0.7°, 23.5°)
                 </button>
-                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="-53.0" data-lon="-169.0" style="font-size: 0.75rem; padding: 4px 10px;">
+                <button type="button" class="btn btn--secondary btn--sm landmark-btn" data-lat="-53.0" data-lon="-169.0">
                     South Pole-Aitken (-53.0°, -169.0°)
                 </button>
             </div>
 
             <div class="sun-bar">
                 <span id="sun-info" class="sun-bar__info">Computing today's sunlight…</span>
-                <button type="button" class="btn btn--secondary btn--sm" id="btn-sun-toggle" style="font-size: 0.75rem; padding: 4px 10px;">Even lighting</button>
+                <button type="button" class="btn btn--secondary btn--sm" id="btn-sun-toggle">Even lighting</button>
             </div>
 
             <div class="moon-container" id="moon-container">
@@ -163,7 +165,7 @@
                     </div>
                     <div class="coord-group" id="coord-landmark" style="display:none;">
                         <span class="coord-label">Landmark</span>
-                        <span class="coord-value" id="val-landmark" style="color: #38bdf8; font-size: 0.95rem;">—</span>
+                        <span class="coord-value" id="val-landmark" style="color: #0e8fb8; font-size: 0.95rem;">—</span>
                     </div>
                 </div>
                 <div>
