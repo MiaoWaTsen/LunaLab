@@ -6,6 +6,11 @@
     <meta name="description" content="Throw a rock at the Moon and see the crater it leaves, or show LunaLab a real crater and get back the rock that probably made it.">
     <title>LunaLab — Throw a rock at the Moon</title>
     <link rel="stylesheet" href="/static/styles.css?v=12">
+    <!-- Handwriting for the lobby's loudest lines: Caveat for Latin, and
+         LXGW WenKai TC for the Chinese that Caveat does not have -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
     <style>
         /*
          * The lobby.  Its own rules, on top of the shared Massively shell:
@@ -16,6 +21,7 @@
         .lobby {
             --impact: #f07d2a;
             --impact-ink: #a8480c;   /* the orange dark enough for text on paper */
+            --font-hand: 'Caveat', 'LXGW WenKai TC', var(--font-heading);
             --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .16 0 0 0 0 .19 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         }
 
@@ -32,14 +38,14 @@
         }
         .lobby-intro__text { padding-bottom: 7.5rem; }
         .lobby-intro__title {
-            font-family: var(--font-heading);
-            font-weight: 900;
-            font-size: clamp(2.6rem, 6.4vw, 5.4rem);
-            line-height: 0.98;
-            letter-spacing: -0.015em;
+            font-family: var(--font-hand);
+            font-weight: 700;
+            font-size: clamp(3rem, 7.6vw, 6.4rem);
+            line-height: 0.95;
+            letter-spacing: 0;
             text-transform: none;
             color: #ffffff;
-            max-width: 13ch;
+            max-width: 14ch;
             text-wrap: balance;
             margin: 0 0 var(--space-lg);
         }
@@ -85,9 +91,11 @@
         }
         .lobby-photo img { display: block; width: 100%; height: auto; }
         .lobby-photo figcaption {
-            font-style: italic;
-            font-size: 0.9rem;
-            color: #5c636b;
+            font-family: var(--font-hand);
+            font-weight: 500;
+            font-size: 1.45rem;
+            line-height: 1.2;
+            color: #3f3d56;
             padding: 0.6rem 0.2rem 1rem;
         }
         @keyframes photoDrop {
@@ -160,11 +168,11 @@
             padding-top: var(--space-xl);
         }
         .lobby-outro__dare {
-            font-family: var(--font-heading);
-            font-weight: 900;
-            font-size: clamp(1.9rem, 4.4vw, 3.3rem);
-            line-height: 1.05;
-            letter-spacing: -0.015em;
+            font-family: var(--font-hand);
+            font-weight: 700;
+            font-size: clamp(2.4rem, 5.4vw, 4.2rem);
+            line-height: 1;
+            letter-spacing: 0;
             color: var(--text-heading);
             max-width: 17ch;
             text-wrap: balance;
@@ -176,8 +184,10 @@
             word-break: keep-all;      /* break only after the comma */
             text-wrap: wrap;
             font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+            line-height: 1.12;
         }
-        html[lang^="zh"] .lobby-outro__dare { max-width: 10.5em; }
+        html[lang^="zh"] .lobby-outro__dare { max-width: 10.5em; font-size: clamp(1.9rem, 4.2vw, 3.2rem); line-height: 1.2; }
+        html[lang^="zh"] .lobby-photo figcaption { font-size: 1.05rem; }
 
         @media (max-width: 860px) {
             .lobby-intro { grid-template-columns: 1fr; gap: var(--space-lg); }
