@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Compare multiple crater simulation experiments side by side.">
     <title>LunaLab — Compare Experiments</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 </head>
 <body>
@@ -102,7 +102,7 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script>
 // ---------------------------------------------------------------------------
 // Parse IDs from query string
@@ -226,10 +226,10 @@ function renderProfilesOverlay(experiments) {
 
     const layout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater Cross-Section Overlay', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Crater Cross-Section Overlay', font: { color: '#212931', size: 14 } },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Distance (m)' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Elevation (m)' },
-        legend: { font: { color: '#94a3b8' }, bgcolor: 'transparent' },
+        legend: { font: { color: '#5c636b' }, bgcolor: 'transparent' },
     };
 
     Plotly.newPlot('chart-profiles', traces, layout, PLOTLY_CONFIG);
@@ -254,15 +254,15 @@ function renderGroupedBarChart(experiments) {
         marker: { color: COMPARISON_COLORS[i % COMPARISON_COLORS.length] },
         text: metrics.map(m => formatNumber(exp[m.key])),
         textposition: 'outside',
-        textfont: { color: '#94a3b8', size: 10 },
+        textfont: { color: '#5c636b', size: 10 },
     }));
 
     const layout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Key Metrics Comparison', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Key Metrics Comparison', font: { color: '#212931', size: 14 } },
         barmode: 'group',
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Value', type: 'log' },
-        legend: { font: { color: '#94a3b8' }, bgcolor: 'transparent' },
+        legend: { font: { color: '#5c636b' }, bgcolor: 'transparent' },
         bargap: 0.2,
         bargroupgap: 0.1,
     };

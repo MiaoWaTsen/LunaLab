@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Watch small lunar craters stop accumulating: crater equilibrium, simulated and compared with theory.">
     <title>LunaLab — Crater Equilibrium</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .eq-form {
@@ -234,7 +234,7 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script>
 const JOB_TYPE = 'crater_equilibrium';
 const POLL_MS = 1500;
@@ -442,29 +442,29 @@ function renderChart() {
     Plotly.newPlot('chart-sfd', [
         {
             x: r.radii, y: positive(r.production[i]), mode: 'lines', type: 'scatter',
-            name: 'Craters produced', line: { color: '#8b95a7', dash: 'dot' },
+            name: 'Craters produced', line: { color: '#717981', dash: 'dot' },
             hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
         },
         {
             x: r.radii, y: r.geometric_saturation, mode: 'lines', type: 'scatter',
-            name: 'Geometric saturation', line: { color: '#f2c66d', dash: 'dash', width: 1 },
+            name: 'Geometric saturation', line: { color: '#c78a00', dash: 'dash', width: 1 },
             hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
         },
         {
             x: r.radii, y: r.equilibrium, mode: 'lines', type: 'scatter',
-            name: 'Equilibrium, theory (all sizes)', line: { color: '#a78bfa', dash: 'dash' },
+            name: 'Equilibrium, theory (all sizes)', line: { color: '#7c4dcc', dash: 'dash' },
             hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
         },
         {
             x: r.radii, y: positive(r.equilibrium_in_range), mode: 'lines', type: 'scatter',
-            name: 'Equilibrium, theory (simulated sizes)', line: { color: '#a78bfa' },
+            name: 'Equilibrium, theory (simulated sizes)', line: { color: '#7c4dcc' },
             hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
         },
         {
             x: r.radii, y: positive(r.density_mean[i]), mode: 'markers', type: 'scatter',
             name: 'Countable craters, simulated',
-            marker: { color: '#67d4e8', size: 8 },
-            error_y: { type: 'data', array: r.density_sd[i], thickness: 1, width: 0, color: '#67d4e8' },
+            marker: { color: '#0e8fb8', size: 8 },
+            error_y: { type: 'data', array: r.density_sd[i], thickness: 1, width: 0, color: '#0e8fb8' },
             hovertemplate: 'r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>',
         },
     ], {

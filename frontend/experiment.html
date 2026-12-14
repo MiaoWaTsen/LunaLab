@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Run a new lunar crater impact simulation using a lunar crater scaling model. View interactive terrain maps and cross-section profiles.">
     <title>LunaLab — New Experiment</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script type="importmap">
     {
@@ -104,15 +104,15 @@
             gap: 4px;
             padding: 0.2rem 0.55rem;
             border-radius: 999px;
-            background: rgba(99,102,241,0.12);
+            background: rgba(24,191,239,0.12);
             color: var(--accent-indigo-hover);
             font-size: 0.72rem;
             font-weight: 500;
-            border: 1px solid rgba(99,102,241,0.25);
+            border: 1px solid rgba(24,191,239,0.25);
             cursor: pointer;
             transition: background var(--transition-fast);
         }
-        .tag:hover { background: rgba(99,102,241,0.22); }
+        .tag:hover { background: rgba(24,191,239,0.22); }
         .tag.active {
             background: var(--accent-indigo);
             color: #fff;
@@ -161,28 +161,28 @@
         </div>
 
         <!-- Educational Scenario Presets -->
-        <div class="card" style="margin-bottom: var(--space-lg); background: linear-gradient(135deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8)); border-color: rgba(99, 102, 241, 0.3);">
+        <div class="card" style="margin-bottom: var(--space-lg);">
             <div class="flex items-center justify-between" style="margin-bottom: 0.75rem;">
-                <h3 style="margin: 0; font-size: 1rem; color: #e2e8f0; display: flex; align-items: center; gap: 8px;">
+                <h3 class="card__title" style="margin: 0;">
                     <span>🎓</span> Educational Presets (Famous Impact Scenarios)
                 </h3>
                 <span style="font-size: 0.75rem; color: var(--text-muted);">Click to auto-populate parameters</span>
             </div>
             <div class="preset-grid">
                 <button type="button" class="preset-card" data-diam="50" data-vel="12800" data-angle="45" data-az="45" data-density="7800" data-notes="Meteor Crater (Barringer) analog — 50 m iron impactor (7800 kg/m³) at 12.8 km/s. On Earth this made a 1.2 km crater; in the Moon's weaker gravity the same impact digs a ~2.3 km crater.">
-                    <div class="preset-card__title" style="color: #38bdf8;">💥 Meteor Crater</div>
+                    <div class="preset-card__title" style="color: #0e8fb8;">💥 Meteor Crater</div>
                     <div class="preset-card__desc">50 m iron @ 12.8 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="6000" data-vel="16000" data-angle="45" data-az="120" data-lat="-43.3" data-lon="-11.2" data-notes="Tycho Crater scale — a ~6 km asteroid forms an ~85 km complex crater with a flat floor and central peak in the lunar southern highlands.">
-                    <div class="preset-card__title" style="color: #a78bfa;">🌕 Tycho Crater Event</div>
+                    <div class="preset-card__title" style="color: #7c4dcc;">🌕 Tycho Crater Event</div>
                     <div class="preset-card__desc">6 km @ 16.0 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="20" data-vel="19000" data-angle="20" data-az="280" data-density="3300" data-notes="Chelyabinsk-scale shallow impactor — 20 m stony body at 20°. Below 25° an uprange ejecta 'forbidden zone' appears.">
-                    <div class="preset-card__title" style="color: #fbbf24;">☄️ Shallow Grazing Impact</div>
+                    <div class="preset-card__title" style="color: #b7791f;">☄️ Shallow Grazing Impact</div>
                     <div class="preset-card__desc">20 m @ 19.0 km/s, 20°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="10000" data-vel="20000" data-angle="60" data-az="150" data-notes="Chicxulub-class impactor — 10 km body releasing ~3×10²³ J (≈75 million megatons of TNT), forming a ~160 km complex crater on the Moon.">
-                    <div class="preset-card__title" style="color: #f43f5e;">🦖 Chicxulub Super-Impact</div>
+                    <div class="preset-card__title" style="color: #d2405b;">🦖 Chicxulub Super-Impact</div>
                     <div class="preset-card__desc">10 km @ 20.0 km/s, 60°</div>
                 </button>
             </div>
@@ -406,7 +406,7 @@
                         <span class="card__title-icon">🗺️</span>
                         Synthetic Elevation Map
                     </h2>
-                    <span class="badge hidden" id="badge-asymmetric" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">
+                    <span class="badge hidden" id="badge-asymmetric" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #b7791f;">
                         ⚡ Oblique Impact: Directional Asymmetry Applied
                     </span>
                 </div>
@@ -470,7 +470,7 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script type="module" src="/static/impact-animation.js?v=2"></script>
 <script>
 // ---------------------------------------------------------------------------
@@ -768,8 +768,8 @@ function renderTerrainHeatmap(field) {
         zmin: field.z_min,
         zmax: field.z_max,
         colorbar: {
-            title: { text: 'Elevation (m)', side: 'right', font: { color: '#94a3b8', size: 11 } },
-            tickfont: { color: '#94a3b8', size: 10 },
+            title: { text: 'Elevation (m)', side: 'right', font: { color: '#5c636b', size: 11 } },
+            tickfont: { color: '#5c636b', size: 10 },
             len: 0.8,
         },
         hoverongaps: false,
@@ -778,7 +778,7 @@ function renderTerrainHeatmap(field) {
 
     const layout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater Elevation Field — Top-Down View', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Crater Elevation Field — Top-Down View', font: { color: '#212931', size: 14 } },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'X (m)', scaleanchor: 'y', constrain: 'domain' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Y (m)' },
         margin: { t: 50, r: 80, b: 60, l: 70 },
@@ -798,20 +798,20 @@ function renderTerrainSurface(field) {
         cmax: field.z_max,
         showscale: true,
         colorbar: {
-            title: { text: 'Elevation (m)', side: 'right', font: { color: '#94a3b8', size: 11 } },
-            tickfont: { color: '#94a3b8', size: 10 },
+            title: { text: 'Elevation (m)', side: 'right', font: { color: '#5c636b', size: 11 } },
+            tickfont: { color: '#5c636b', size: 10 },
             len: 0.7,
         },
         lighting: { ambient: 0.6, diffuse: 0.8, specular: 0.3, roughness: 0.5 },
         contours: {
-            z: { show: true, usecolormap: true, project: { z: false }, color: 'rgba(255,255,255,0.1)', width: 1 },
+            z: { show: true, usecolormap: true, project: { z: false }, color: 'rgba(33,41,49,0.15)', width: 1 },
         },
         hovertemplate: 'x: %{x:.1f} m<br>y: %{y:.1f} m<br>z: %{z:.2f} m<extra></extra>',
     };
 
     const layout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater Elevation Field — 3D Surface', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Crater Elevation Field — 3D Surface', font: { color: '#212931', size: 14 } },
         scene: {
             xaxis: { title: 'X (m)', gridcolor: 'rgba(42,49,80,0.5)', zerolinecolor: 'rgba(42,49,80,0.8)' },
             yaxis: { title: 'Y (m)', gridcolor: 'rgba(42,49,80,0.5)', zerolinecolor: 'rgba(42,49,80,0.8)' },
@@ -837,11 +837,11 @@ function renderTerrainContour(field) {
         contours: {
             coloring: 'heatmap',
             showlabels: true,
-            labelfont: { color: 'rgba(255,255,255,0.55)', size: 9 },
+            labelfont: { color: 'rgba(33,41,49,0.7)', size: 9 },
         },
         colorbar: {
-            title: { text: 'Elevation (m)', side: 'right', font: { color: '#94a3b8', size: 11 } },
-            tickfont: { color: '#94a3b8', size: 10 },
+            title: { text: 'Elevation (m)', side: 'right', font: { color: '#5c636b', size: 11 } },
+            tickfont: { color: '#5c636b', size: 10 },
             len: 0.8,
         },
         hovertemplate: 'x: %{x:.1f} m<br>y: %{y:.1f} m<br>z: %{z:.2f} m<extra></extra>',
@@ -850,7 +850,7 @@ function renderTerrainContour(field) {
 
     const layout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater Elevation Contour Map', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Crater Elevation Contour Map', font: { color: '#212931', size: 14 } },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'X (m)', scaleanchor: 'y', constrain: 'domain' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Y (m)' },
         margin: { t: 50, r: 80, b: 60, l: 70 },
@@ -885,7 +885,7 @@ function renderCraterProfile(profile, result) {
         mode: 'lines',
         fill: 'tozeroy',
         fillcolor: 'rgba(124, 140, 255, 0.1)',
-        line: { color: '#7c8cff', width: 2.5 },
+        line: { color: '#4a5bd4', width: 2.5 },
         name: 'Crater Profile',
         hovertemplate: 'x: %{x:.1f} m<br>Elevation: %{y:.2f} m<extra></extra>',
     };
@@ -897,28 +897,28 @@ function renderCraterProfile(profile, result) {
             x: 0, y: -result.crater_depth,
             text: `Floor −${formatNumber(result.crater_depth)} m`,
             showarrow: true, arrowhead: 2, ax: 50, ay: -30,
-            font: { color: '#67d4e8', size: 10 },
-            arrowcolor: '#67d4e8',
+            font: { color: '#0e8fb8', size: 10 },
+            arrowcolor: '#0e8fb8',
         },
         {
             x: craterR * 1.1, y: result.rim_height,
             text: `Rim +${formatNumber(result.rim_height)} m`,
             showarrow: true, arrowhead: 2, ax: 40, ay: -25,
-            font: { color: '#fbbf24', size: 10 },
-            arrowcolor: '#fbbf24',
+            font: { color: '#b7791f', size: 10 },
+            arrowcolor: '#b7791f',
         },
     ];
 
     const profileLayout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater Cross-Section', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Crater Cross-Section', font: { color: '#212931', size: 14 } },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Distance from Centre (m)', zeroline: true, zerolinewidth: 1 },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Elevation (m)' },
         showlegend: false,
         shapes: [
             // zero-line marker
             { type: 'line', x0: profile.x[0], x1: profile.x[profile.x.length - 1],
-              y0: 0, y1: 0, line: { color: 'rgba(255,255,255,0.1)', width: 1, dash: 'dot' } },
+              y0: 0, y1: 0, line: { color: 'rgba(33,41,49,0.15)', width: 1, dash: 'dot' } },
         ],
         annotations,
     };
@@ -938,7 +938,7 @@ function renderParamBarChart(inputParams, result) {
         result.crater_diameter,
         result.crater_depth,
     ];
-    const paramColors = ['#7c8cff', '#7c8cff', '#7c8cff', '#67d4e8', '#67d4e8'];
+    const paramColors = ['#4a5bd4', '#4a5bd4', '#4a5bd4', '#0e8fb8', '#0e8fb8'];
 
     const barTrace = {
         x: paramLabels,
@@ -950,13 +950,13 @@ function renderParamBarChart(inputParams, result) {
         },
         text: paramValues.map(v => formatNumber(v)),
         textposition: 'outside',
-        textfont: { color: '#94a3b8', size: 11 },
+        textfont: { color: '#5c636b', size: 11 },
         hovertemplate: '%{x}<br>Value: %{y:.3g}<extra></extra>',
     };
 
     const barLayout = {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Parameters vs Results', font: { color: '#e2e8f0', size: 14 } },
+        title: { text: 'Parameters vs Results', font: { color: '#212931', size: 14 } },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: '' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Value', type: 'log' },
         showlegend: false,

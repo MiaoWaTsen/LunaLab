@@ -113,13 +113,14 @@ body {
 h1, h2, h3, h4 { font-family: var(--font-heading); }
 
 /* Links: a dotted underline that gives way to the accent */
-main a:not(.btn):not([class*="card"]) {
+/* (not Plotly's toolbar buttons, which are links too) */
+main a:not(.btn):not([class*="card"]):not(.modebar-btn) {
     color: inherit;
     text-decoration: none;
     border-bottom: 1px dotted;
     transition: color var(--transition-fast), border-color var(--transition-fast);
 }
-main a:not(.btn):not([class*="card"]):hover {
+main a:not(.btn):not([class*="card"]):not(.modebar-btn):hover {
     color: var(--accent);
     border-bottom-color: transparent;
 }

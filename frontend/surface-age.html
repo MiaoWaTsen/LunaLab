@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Date a lunar surface by counting its craters.">
     <title>LunaLab — Surface Age</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .sim-layout {
@@ -36,7 +36,7 @@
             background: rgba(11, 14, 20, 0.75);
             font-family: var(--font-mono);
             font-size: 0.85rem;
-            color: var(--text-heading);
+            color: #ffffff;
         }
         .surface-scale {
             position: absolute;
@@ -276,10 +276,10 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script>
-const COLORS = { formed: '#a0aaba', visible: '#67d4e8', truth: '#f47185', sample: '#f47185',
-                 neukum2001: '#67d4e8', yue2022: '#f2c66d' };
+const COLORS = { formed: '#717981', visible: '#0e8fb8', truth: '#d2405b', sample: '#d2405b',
+                 neukum2001: '#0e8fb8', yue2022: '#c78a00' };
 const ISOCHRON_COLOR = 'rgba(160, 170, 186, 0.35)';
 const CHRON_LABELS = { neukum2001: 'Neukum (2001)', yue2022: 'Yue (2022)' };
 
@@ -428,7 +428,7 @@ function renderHistory() {
         { x: h.time_ago, y: h.visible, name: 'Still visible', mode: 'lines', line: { color: COLORS.visible, width: 2.5 } },
     ], {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater record through time', font: { size: 13, color: '#dfe4ec' }, x: 0.01, xanchor: 'left' },
+        title: { text: 'Crater record through time', font: { size: 13, color: '#212931' }, x: 0.01, xanchor: 'left' },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Billion years ago', type: 'linear', autorange: 'reversed' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Craters ≥ ' + formatNumber(sim.d_min, 1) + ' km' },
         shapes: [{ type: 'line', yref: 'paper', y0: 0, y1: 1, x0: timeAgo, x1: timeAgo,
@@ -461,11 +461,11 @@ function renderSyntheticFits() {
     });
     const annotations = Object.entries(iso.curves).map(([age, y]) => ({
         x: Math.log10(iso.diameter[0]), y: Math.log10(y[0]), text: `${age} Ga`, showarrow: false,
-        xanchor: 'right', font: { size: 10, color: '#6b7486' },
+        xanchor: 'right', font: { size: 10, color: '#8a9097' },
     }));
     Plotly.newPlot('chart-synthetic-sfd', traces, {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Size-frequency distribution with isochrons', font: { size: 13, color: '#dfe4ec' }, x: 0.01, xanchor: 'left' },
+        title: { text: 'Size-frequency distribution with isochrons', font: { size: 13, color: '#212931' }, x: 0.01, xanchor: 'left' },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater diameter D (km)', type: 'log' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Craters ≥ D per km²', type: 'log', exponentformat: 'power' },
         margin: { ...PLOTLY_LAYOUT_DEFAULTS.margin, l: 70 },
@@ -508,7 +508,7 @@ async function loadChange6() {
     }));
     Plotly.newPlot('chart-ce6-age', traces, {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Crater-count age vs smallest crater counted', font: { size: 13, color: '#dfe4ec' }, x: 0.01, xanchor: 'left' },
+        title: { text: 'Crater-count age vs smallest crater counted', font: { size: 13, color: '#212931' }, x: 0.01, xanchor: 'left' },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Smallest crater counted (m)', type: 'log' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Age (Gyr)', range: [0, 3.6] },
         shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: sample, y1: sample,
@@ -530,7 +530,7 @@ async function loadChange6() {
     });
     Plotly.newPlot('chart-ce6-sfd', sfdTraces, {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Measured craters against isochrons (1–4 Ga)', font: { size: 13, color: '#dfe4ec' }, x: 0.01, xanchor: 'left' },
+        title: { text: 'Measured craters against isochrons (1–4 Ga)', font: { size: 13, color: '#212931' }, x: 0.01, xanchor: 'left' },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater diameter D (m)', type: 'log' },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Craters ≥ D per km²', type: 'log', exponentformat: 'power' },
         margin: { ...PLOTLY_LAYOUT_DEFAULTS.margin, l: 70 },
@@ -655,15 +655,15 @@ async function renderSiteDetail() {
         craterTrace(0, 'Crater off the unit', 'rgba(160, 170, 186, 0.45)'),
         craterTrace(1, `Crater on unit ${detail.unit.code}`, COLORS.neukum2001),
         { x: outline.map(p => p[0]), y: outline.map(p => p[1]), mode: 'markers', name: 'Unit boundary',
-          marker: { color: '#f2c66d', size: 2 }, hoverinfo: 'skip' },
+          marker: { color: '#c78a00', size: 2 }, hoverinfo: 'skip' },
         { x: circle.map(p => p[0]), y: circle.map(p => p[1]), mode: 'lines', name: `${radius} km`,
-          line: { color: '#a0aaba', width: 1, dash: 'dot' }, hoverinfo: 'skip' },
+          line: { color: '#717981', width: 1, dash: 'dot' }, hoverinfo: 'skip' },
         { x: [detail.longitude], y: [detail.latitude], mode: 'markers', name: 'Landing site',
           marker: { color: COLORS.sample, size: 12, symbol: 'star' } },
     ], {
         ...PLOTLY_LAYOUT_DEFAULTS,
         title: { text: `${detail.name}: ${detail.unit.code}, ${detail.unit.period} ${detail.unit.description.toLowerCase()}`,
-                 font: { size: 13, color: '#dfe4ec' }, x: 0.01, xanchor: 'left' },
+                 font: { size: 13, color: '#212931' }, x: 0.01, xanchor: 'left' },
         // Explicit types: Plotly guesses "category" when a trace starts with nulls
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Longitude (°)', type: 'linear', scaleanchor: 'y', scaleratio: cosLat },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Latitude (°)', type: 'linear' },
@@ -681,7 +681,7 @@ async function renderSiteDetail() {
         hovertemplate: '≥ %{x} km: %{y:.2f} Gyr (%{customdata} craters)<extra></extra>',
     }], {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        title: { text: 'Age vs smallest crater counted (on the unit)', font: { size: 13, color: '#dfe4ec' },
+        title: { text: 'Age vs smallest crater counted (on the unit)', font: { size: 13, color: '#212931' },
                  x: 0.01, xanchor: 'left' },
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Smallest crater counted (km)', type: 'log',
                  tickvals: fits.map(f => f.d_min), ticktext: fits.map(f => String(f.d_min)) },

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactors behind many lunar craters at once, as a background job.">
     <title>LunaLab — Batch Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .batch-form {
@@ -222,7 +222,7 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script>
 const MAX_CRATERS = 500;
 const POLL_MS = 1500;
@@ -508,8 +508,8 @@ function renderResult(craters) {
         };
     };
     Plotly.newPlot('chart-batch', [
-        trace('regolith', 'Porous regolith', '#67d4e8'),
-        trace('rock', 'Competent rock', '#f2c66d'),
+        trace('regolith', 'Porous regolith', '#0e8fb8'),
+        trace('rock', 'Competent rock', '#c78a00'),
     ].filter(t => t.x.length), {
         ...PLOTLY_LAYOUT_DEFAULTS,
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater diameter (m)', type: 'log' },

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — The crater model tested against the 17 March 2013 lunar impact.">
     <title>LunaLab — Case Study: 17 March 2013</title>
-    <link rel="stylesheet" href="/static/styles.css?v=8">
+    <link rel="stylesheet" href="/static/styles.css?v=9">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .chain {
@@ -202,11 +202,11 @@
 </div>
 
 <script src="/static/i18n.js?v=4"></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 <script>
 const MODEL_LABELS = { regolith: 'Porous regolith', rock: 'Competent rock' };
-const MODEL_COLORS = { regolith: '#67d4e8', rock: '#f2c66d' };
-const OBSERVED_COLOR = '#f47185';
+const MODEL_COLORS = { regolith: '#0e8fb8', rock: '#c78a00' };
+const OBSERVED_COLOR = '#d2405b';
 
 let analysis = null;
 
@@ -357,11 +357,11 @@ function renderEtaSweep() {
             { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: observed, y1: observed,
               line: { color: OBSERVED_COLOR, width: 1.5, dash: 'dash' } },
             { type: 'line', yref: 'paper', y0: 0, y1: 1, x0: nominalEta, x1: nominalEta,
-              line: { color: '#a0aaba', width: 1.5, dash: 'dot' } },
+              line: { color: '#717981', width: 1.5, dash: 'dot' } },
         ],
         annotations: [
             { x: Math.log10(nominalEta), y: 1, yref: 'paper', yanchor: 'bottom', showarrow: false,
-              text: 'Published η', font: { color: '#a0aaba' } },
+              text: 'Published η', font: { color: '#717981' } },
         ],
         legend: { orientation: 'h', y: -0.25 },
     }, PLOTLY_CONFIG);

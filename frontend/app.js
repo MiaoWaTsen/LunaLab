@@ -249,27 +249,30 @@ function formatEnergy(joules) {
 }
 
 // ---------------------------------------------------------------------------
-// Plotly dark theme layout
+// Plotly layout for charts on the white panel
 // ---------------------------------------------------------------------------
 
 const PLOTLY_LAYOUT_DEFAULTS = {
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor:  'rgba(0,0,0,0)',
     font: {
-        family: 'Inter, sans-serif',
-        color:  '#8b95a7',
+        family: "'Source Sans 3', 'Noto Sans TC', Helvetica, sans-serif",
+        color:  '#5c636b',
         size:   12,
     },
     margin: { t: 40, r: 30, b: 50, l: 60 },
+    // Plotly picks the toolbar's colours from the (transparent) paper and
+    // comes out dark grey on white: set them
+    modebar: { bgcolor: 'rgba(0,0,0,0)', color: '#8a9097', activecolor: '#18bfef' },
     xaxis: {
-        gridcolor:  'rgba(148, 163, 184, 0.08)',
-        zerolinecolor: 'rgba(148, 163, 184, 0.2)',
-        linecolor: 'rgba(148, 163, 184, 0.15)',
+        gridcolor:  'rgba(33, 41, 49, 0.08)',
+        zerolinecolor: 'rgba(33, 41, 49, 0.25)',
+        linecolor: 'rgba(33, 41, 49, 0.2)',
     },
     yaxis: {
-        gridcolor:  'rgba(148, 163, 184, 0.08)',
-        zerolinecolor: 'rgba(148, 163, 184, 0.2)',
-        linecolor: 'rgba(148, 163, 184, 0.15)',
+        gridcolor:  'rgba(33, 41, 49, 0.08)',
+        zerolinecolor: 'rgba(33, 41, 49, 0.25)',
+        linecolor: 'rgba(33, 41, 49, 0.2)',
     },
 };
 
@@ -313,8 +316,8 @@ const CRATER_TYPE_HINTS = {
 
 // Colour palette for comparison charts
 const COMPARISON_COLORS = [
-    '#6366f1', '#22d3ee', '#34d399', '#fbbf24',
-    '#f43f5e', '#a78bfa', '#f97316', '#06b6d4',
+    '#4a5bd4', '#0e8fb8', '#1f9a70', '#b7791f',
+    '#d2405b', '#7c4dcc', '#d9620b', '#0a7d8c',
 ];
 
 // ---------------------------------------------------------------------------
