@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img">
+  <!-- Drawn by scripts/build_illustrations.py -->
+  <defs><filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></defs>
+  <g filter="url(#hand)">
+  <ellipse cx="240" cy="272" rx="220" ry="9" fill="#e6e6e6"/>
+  <circle cx="80" cy="52" r="24" fill="none" stroke="#f07d2a" stroke-width="4"/>
+  <path d="M80 38 V52 L90 60" fill="none" stroke="#f07d2a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 36 l4 12 l12 -4" fill="none" stroke="#f07d2a" stroke-width="4" stroke-linecap="round"/>
+  <rect x="214" y="36" width="230" height="60" rx="6" fill="#ffffff" stroke="#3f3d56" stroke-width="2.5"/>
+  <rect x="226" y="48" width="48" height="36" rx="3" fill="#e6e6e6"/>
+  <path d="M230 78 l10 -10 l10 6 l18 -18" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  <rect x="288" y="54" width="120" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="288" y="70" width="80" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="214" y="110" width="230" height="60" rx="6" fill="#ffffff" stroke="#f07d2a" stroke-width="2.5"/>
+  <rect x="226" y="122" width="48" height="36" rx="3" fill="#f07d2a"/>
+  <path d="M230 152 l10 -10 l10 6 l18 -18" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  <rect x="288" y="128" width="120" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="288" y="144" width="80" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="214" y="184" width="230" height="60" rx="6" fill="#ffffff" stroke="#3f3d56" stroke-width="2.5"/>
+  <rect x="226" y="196" width="48" height="36" rx="3" fill="#e6e6e6"/>
+  <path d="M230 226 l10 -10 l10 6 l18 -18" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  <rect x="288" y="202" width="120" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="288" y="218" width="80" height="6" rx="3" fill="#e6e6e6"/>
+  <rect x="107" y="196" width="11" height="70" rx="4" fill="#2f2e41"/>
+  <rect x="122" y="196" width="11" height="70" rx="4" fill="#2f2e41"/>
+  <ellipse cx="111" cy="266" rx="10" ry="5" fill="#2f2e41"/>
+  <ellipse cx="130" cy="266" rx="10" ry="5" fill="#2f2e41"/>
+  <rect x="101" y="136" width="38" height="66" rx="12" fill="#f07d2a"/>
+  <line x1="106" y1="146" x2="104" y2="196" stroke="#f07d2a" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="104" cy="196" r="5" fill="#ffb8b8"/>
+  <line x1="134" y1="146" x2="206" y2="142" stroke="#f07d2a" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="206" cy="142" r="5" fill="#ffb8b8"/>
+  <circle cx="120" cy="118" r="16" fill="#ffb8b8"/>
+  <path d="M103 117 a17 17 0 0 1 34 0 q-9 -7 -17 -5 q-9 -1 -17 5z" fill="#2f2e41"/>
+  </g>
+</svg>

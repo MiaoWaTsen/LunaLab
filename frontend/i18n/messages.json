@@ -599,6 +599,27 @@
 "Countable craters, simulated": [null, "可數的撞擊坑，模擬"],
 "Crater radius r (m)": [null, "撞擊坑半徑 r（m）"],
 "Craters larger than r, per m²": [null, "大於 r 的撞擊坑，每 m²"],
-"r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>": [null, "r %{x:.3g} m<br>每 m² %{y:.3g} 個<extra></extra>"]
+"r %{x:.3g} m<br>%{y:.3g} per m²<extra></extra>": [null, "r %{x:.3g} m<br>每 m² %{y:.3g} 個<extra></extra>"],
+"LunaLab — Throw a rock at the Moon": [null, "LunaLab — 朝月球丟顆石頭"],
+"Throw a rock at the Moon. See what's left.": [null, "朝月球丟一顆石頭，看看它留下什麼。"],
+"Choose where it lands, how big it is and how fast it's going, and LunaLab works out the crater. Then flip it around: show it a real crater, and it tells you what probably hit.": [null, "選好落點、石頭多大、飛多快，LunaLab 就幫你算出撞擊坑。再反過來玩：給它一個真的撞擊坑，它會告訴你當初大概是什麼撞上來的。"],
+"Pick a spot on the Moon": [null, "去月球上挑個落點"],
+"or skip straight to an experiment": [null, "或直接跳去做實驗"],
+"You, about to choose where it lands.": [null, "你，正準備決定它要落在哪。"],
+"Pick a spot. Hit it.": [null, "挑個地方，砸下去。"],
+"No formula sheet. Change one number and watch the crater grow or shrink.": [null, "不用翻公式表。改一個數字，看撞擊坑變大還是變小。"],
+"Diameter, speed, angle, density, gravity: nine settings, one crater, saved the moment it's done.": [null, "直徑、速度、角度、密度、重力：九個設定換一個撞擊坑，一算完就自動存好。"],
+"A real crater is already there. Find the rock that made it. You get graded, so no hand-waving.": [null, "真的撞擊坑已經擺在那裡，找出撞出它的那顆石頭。會打分數，別想矇混過關。"],
+"Now run it backwards.": [null, "現在，倒著跑一次。"],
+"You only ever get to see the hole, never the rock. This is where you get the rock back.": [null, "你永遠只看得到坑，看不到石頭。在這裡把石頭找回來。"],
+"Give it one crater. It tries 300,000 possible impactors and tells you which ones fit, and how likely each one is.": [null, "給它一個撞擊坑，它會試過 30 萬種可能的撞擊體，告訴你哪些對得上、各有多大機率。"],
+"Got a whole list of craters? Paste in the sizes, close the tab, go eat. It keeps working without you.": [null, "手上有一整份撞擊坑清單？把大小貼進去、關掉分頁、去吃飯，它自己會跑完。"],
+"NASA filmed a flash on the Moon that night, and an orbiter later photographed the fresh crater. Can the model get from one to the other? See for yourself.": [null, "那天晚上 NASA 拍到月球上一道閃光，後來軌道器拍到了剛撞出來的坑。模型能從閃光一路推到那個坑嗎？自己來看。"],
+"Read the age off the ground.": [null, "從地面讀出它的年紀。"],
+"Old ground has more craters. That one trick dates almost every surface nobody has brought a rock back from.": [null, "越老的地面，坑越多。幾乎每一片沒人帶回過岩石的表面，年紀都是靠這一招算出來的。"],
+"Count the craters on a lava plain and read off how many billion years it has been lying there.": [null, "數一數熔岩平原上的撞擊坑，就能讀出它在那裡躺了幾十億年。"],
+"At some point the Moon runs out of room: every new crater wipes out an old one. Watch it fill up and find where counting stops working.": [null, "到了某個程度，月球就沒位子了：每多一個新坑，就抹掉一個舊坑。看它一路被填滿，找出數坑從哪裡開始失靈。"],
+"Stop memorising the crater formula. Break it instead.": [null, "別再背撞擊坑公式了，直接動手把它玩壞。"],
+"Every run you make is kept, so last week's crater can sit right next to today's.": [null, "你跑過的每一次都會留著，上週的坑可以直接擺在今天的旁邊比。"]
 }
 }

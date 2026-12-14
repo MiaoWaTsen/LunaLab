@@ -3,11 +3,197 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LunaLab — Lunar Impact Simulation & Experiment Analysis Platform. Run crater-scaling simulations, visualize results, and compare experiments.">
-    <title>LunaLab — Dashboard</title>
-    <link rel="stylesheet" href="/static/styles.css?v=10">
+    <meta name="description" content="Throw a rock at the Moon and see the crater it leaves, or show LunaLab a real crater and get back the rock that probably made it.">
+    <title>LunaLab — Throw a rock at the Moon</title>
+    <link rel="stylesheet" href="/static/styles.css?v=11">
+    <style>
+        /*
+         * The lobby.  Its own rules, on top of the shared Massively shell:
+         * left-aligned and off-balance rather than centred, a warm impact
+         * orange instead of the site's cyan, paper with grain under the
+         * text, and drawings that wobble as if done by hand.
+         */
+        .lobby {
+            --impact: #f07d2a;
+            --impact-ink: #a8480c;   /* the orange dark enough for text on paper */
+            --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .16 0 0 0 0 .19 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* --- On the ground: the pitch, and a drawing pinned beside it --- */
+        .lobby-intro {
+            display: grid;
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            gap: var(--space-xl);
+            align-items: end;
+            padding-top: clamp(2.5rem, 7vw, 5.5rem);
+            color: #ffffff;
+            position: relative;
+            z-index: 1;
+        }
+        .lobby-intro__text { padding-bottom: 7.5rem; }
+        .lobby-intro__title {
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: clamp(2.6rem, 6.4vw, 5.4rem);
+            line-height: 0.98;
+            letter-spacing: -0.015em;
+            text-transform: none;
+            color: #ffffff;
+            max-width: 13ch;
+            text-wrap: balance;
+            margin: 0 0 var(--space-lg);
+        }
+        .lobby-intro__pitch {
+            font-size: 1.12rem;
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.86);
+            max-width: 44ch;
+            margin: 0 0 var(--space-xl);
+        }
+        .lobby-intro__actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-md) var(--space-lg);
+        }
+        .btn.btn--impact {
+            background: var(--impact);
+            color: #212931;
+            box-shadow: none;
+        }
+        .btn.btn--impact:hover,
+        .btn.btn--impact:focus-visible {
+            background: #ffffff;
+            color: #212931;
+        }
+        .lobby-intro__aside {
+            color: #ffffff;
+            border-bottom: 1px dotted rgba(255, 255, 255, 0.6);
+            text-decoration: none;
+            font-style: italic;
+        }
+        .lobby-intro__aside:hover { color: var(--impact); border-bottom-color: var(--impact); }
+
+        /* The pinned drawing: a print on paper, tilted, hanging over the panel's edge */
+        .lobby-photo {
+            margin: 0 0 -5.5rem;
+            padding: 14px 14px 0;
+            background: var(--paper-grain), #fbfbfa;
+            box-shadow: 0 22px 44px rgba(0, 0, 0, 0.42), 0 2px 4px rgba(0, 0, 0, 0.3);
+            transform: rotate(2.5deg);
+            animation: photoDrop 0.9s cubic-bezier(0.18, 0.9, 0.3, 1.25) 0.15s both;
+        }
+        .lobby-photo img { display: block; width: 100%; height: auto; }
+        .lobby-photo figcaption {
+            font-style: italic;
+            font-size: 0.9rem;
+            color: #5c636b;
+            padding: 0.6rem 0.2rem 1rem;
+        }
+        @keyframes photoDrop {
+            from { opacity: 0; transform: translateY(-2.5rem) rotate(9deg); }
+            to   { opacity: 1; transform: rotate(2.5deg); }
+        }
+
+        /* --- The panel: paper, three chapters, each a direction to go --- */
+        .lobby main.container {
+            margin-top: 0;
+            padding-top: clamp(5rem, 9vw, 7.5rem);
+            background: var(--paper-grain), linear-gradient(180deg, #ffffff 0%, #f6f6f4 100%);
+        }
+        .chapter {
+            display: grid;
+            grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+            gap: clamp(1.5rem, 5vw, 4.5rem);
+            align-items: start;
+            padding-bottom: clamp(3.5rem, 8vw, 6.5rem);
+        }
+        .chapter--flip { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); margin-left: 6%; }
+        .chapter--flip .chapter__drawing { order: -1; margin-top: 5rem; }
+        .chapter--narrow { margin-right: 10%; }
+        .chapter__drawing { margin: 0; }
+        .chapter__drawing img { display: block; width: 100%; height: auto; }
+        .chapter__title {
+            font-weight: 900;
+            font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+            line-height: 1.05;
+            letter-spacing: -0.01em;
+            text-transform: none;
+            color: var(--text-heading);
+            margin: 0 0 var(--space-md);
+        }
+        .chapter__lead {
+            font-style: italic;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            max-width: 46ch;
+            margin: 0 0 var(--space-xl);
+        }
+        .stop { display: grid; grid-template-columns: 1fr; gap: var(--space-sm); margin-bottom: var(--space-xl); }
+        .stop--drawn { grid-template-columns: 10rem minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+        .stop__thumb { width: 100%; height: auto; display: block; }
+        .stop__name {
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: 1.3rem;
+            text-transform: none;
+            letter-spacing: 0;
+            margin: 0 0 0.35rem;
+        }
+        .lobby main .stop__name a {
+            color: var(--text-heading);
+            border-bottom: 0;
+            text-decoration: underline;
+            text-decoration-color: var(--impact);
+            text-decoration-thickness: 3px;
+            text-underline-offset: 5px;
+            transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
+        }
+        .lobby main .stop__name a:hover,
+        .lobby main .stop__name a:focus-visible { color: var(--impact-ink); text-decoration-color: currentColor; }
+        .stop__what { margin: 0; line-height: 1.8; color: var(--text-primary); max-width: 52ch; }
+
+        /* --- Last word: a dare, and where your runs end up --- */
+        .lobby-outro {
+            margin: 0 12% var(--space-lg) 0;
+            padding-top: var(--space-xl);
+        }
+        .lobby-outro__dare {
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: clamp(1.9rem, 4.4vw, 3.3rem);
+            line-height: 1.05;
+            letter-spacing: -0.015em;
+            color: var(--text-heading);
+            max-width: 17ch;
+            text-wrap: balance;
+            margin: 0 0 var(--space-xl);
+        }
+        /* Chinese sets a character to about 2ch: measure its lines in em, so they break at the commas */
+        html[lang^="zh"] .lobby-intro__title {
+            max-width: none;
+            word-break: keep-all;      /* break only after the comma */
+            text-wrap: wrap;
+            font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+        }
+        html[lang^="zh"] .lobby-outro__dare { max-width: 10.5em; }
+
+        @media (max-width: 860px) {
+            .lobby-intro { grid-template-columns: 1fr; gap: var(--space-lg); }
+            .lobby-intro__text { padding-bottom: 0; }
+            .lobby-photo { max-width: 22rem; margin: 0 0 -3.5rem auto; transform: rotate(2deg); }
+            .chapter, .chapter--flip { grid-template-columns: 1fr; margin-left: 0; margin-right: 0; }
+            .chapter--flip .chapter__drawing { order: 0; margin-top: 0; }
+            .chapter__drawing { max-width: 24rem; }
+            .lobby-outro { margin-right: 0; }
+        }
+        @media (max-width: 480px) {
+            .stop--drawn { grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-md); }
+        }
+    </style>
 </head>
-<body>
+<body class="lobby">
 <div class="app-wrapper">
 
     <!-- Navbar -->
@@ -18,7 +204,7 @@
                 LunaLab
             </a>
             <ul class="navbar__links">
-                <li><a href="/" class="navbar__link">3D Moon</a></li>
+                <li><a href="/moon" class="navbar__link">3D Moon</a></li>
                 <li><a href="/experiment" class="navbar__link">Experiment</a></li>
                 <li><a href="/challenge" class="navbar__link">Challenges</a></li>
                 <li><a href="/case-study" class="navbar__link">Case Study</a></li>
@@ -31,62 +217,100 @@
         </div>
     </nav>
 
-    <!-- Hero -->
+    <header class="container lobby-intro">
+        <div class="lobby-intro__text">
+            <h1 class="lobby-intro__title">Throw a rock at the Moon. See what's left.</h1>
+            <p class="lobby-intro__pitch">Choose where it lands, how big it is and how fast it's going, and LunaLab works out the crater. Then flip it around: show it a real crater, and it tells you what probably hit.</p>
+            <div class="lobby-intro__actions">
+                <a href="/moon" class="btn btn--impact btn--lg" id="btn-start">Pick a spot on the Moon</a>
+                <a href="/experiment" class="lobby-intro__aside">or skip straight to an experiment</a>
+            </div>
+        </div>
+        <figure class="lobby-photo">
+            <img src="/static/illustrations/moon.svg" width="480" height="300" alt="An astronaut pointing at a spot marked on a Moon globe">
+            <figcaption>You, about to choose where it lands.</figcaption>
+        </figure>
+    </header>
+
     <main class="container">
-        <section class="hero">
-            <h1 class="hero__title">LunaLab</h1>
-            <p class="hero__tagline">Lunar Impact Simulation &amp; Experiment Analysis</p>
-            <a href="/experiment" class="btn btn--primary btn--lg" id="btn-new-experiment">
-                ✦ New Experiment
-            </a>
+
+        <section class="chapter" aria-labelledby="ch-forward">
+            <div>
+                <h2 class="chapter__title" id="ch-forward">Pick a spot. Hit it.</h2>
+                <p class="chapter__lead">No formula sheet. Change one number and watch the crater grow or shrink.</p>
+                <div class="stop">
+                    <h3 class="stop__name"><a href="/experiment">New Experiment</a></h3>
+                    <p class="stop__what">Diameter, speed, angle, density, gravity: nine settings, one crater, saved the moment it's done.</p>
+                </div>
+                <div class="stop stop--drawn">
+                    <img class="stop__thumb" src="/static/illustrations/challenges.svg" width="480" height="300" alt="">
+                    <div>
+                        <h3 class="stop__name"><a href="/challenge">Lunar Impact Challenges</a></h3>
+                        <p class="stop__what">A real crater is already there. Find the rock that made it. You get graded, so no hand-waving.</p>
+                    </div>
+                </div>
+            </div>
+            <figure class="chapter__drawing">
+                <img src="/static/illustrations/experiment.svg" width="480" height="300" alt="Someone pointing at a crater profile on a screen as a rock falls towards it">
+            </figure>
         </section>
 
-        <!-- Disclaimer -->
-        <div class="disclaimer">
-            This prototype uses a simplified crater scaling model for educational and experimental purposes.
-            It is not a full physical simulation of impact processes.
-        </div>
-
-        <!-- Recent Experiments -->
-        <section class="section">
-            <div class="card">
-                <h2 class="card__title">
-                    <span class="card__title-icon">📋</span>
-                    Recent Experiments
-                </h2>
-
-                <div id="recent-loading" class="text-center mt-lg" style="color:var(--text-muted);">
-                    Loading experiments…
+        <section class="chapter chapter--flip" aria-labelledby="ch-backward">
+            <div>
+                <h2 class="chapter__title" id="ch-backward">Now run it backwards.</h2>
+                <p class="chapter__lead">You only ever get to see the hole, never the rock. This is where you get the rock back.</p>
+                <div class="stop">
+                    <h3 class="stop__name"><a href="/inference">Impactor Inference</a></h3>
+                    <p class="stop__what">Give it one crater. It tries 300,000 possible impactors and tells you which ones fit, and how likely each one is.</p>
                 </div>
-
-                <div id="recent-empty" class="empty-state hidden">
-                    <div class="empty-state__icon">🔭</div>
-                    <div class="empty-state__title">No experiments yet</div>
-                    <p>Run your first simulation to see results here.</p>
-                    <a href="/experiment" class="btn btn--primary mt-lg">Run Simulation</a>
+                <div class="stop stop--drawn">
+                    <img class="stop__thumb" src="/static/illustrations/batch.svg" width="480" height="300" alt="">
+                    <div>
+                        <h3 class="stop__name"><a href="/batch">Batch Inference</a></h3>
+                        <p class="stop__what">Got a whole list of craters? Paste in the sizes, close the tab, go eat. It keeps working without you.</p>
+                    </div>
                 </div>
+                <div class="stop stop--drawn">
+                    <img class="stop__thumb" src="/static/illustrations/case-study.svg" width="480" height="300" alt="">
+                    <div>
+                        <h3 class="stop__name"><a href="/case-study">Case Study: the 17 March 2013 Impact</a></h3>
+                        <p class="stop__what">NASA filmed a flash on the Moon that night, and an orbiter later photographed the fresh crater. Can the model get from one to the other? See for yourself.</p>
+                    </div>
+                </div>
+            </div>
+            <figure class="chapter__drawing">
+                <img src="/static/illustrations/inference.svg" width="480" height="300" alt="A magnifying glass over a crater, three candidate rocks above it, and a bar chart of their odds">
+            </figure>
+        </section>
 
-                <div id="recent-table-wrapper" class="hidden">
-                    <div class="table-scroll">
-                        <table class="data-table" id="recent-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Date</th>
-                                    <th>Impactor ⌀</th>
-                                    <th>Velocity</th>
-                                    <th>Angle</th>
-                                    <th>Crater ⌀</th>
-                                    <th>Depth</th>
-                                    <th>Model</th>
-                                </tr>
-                            </thead>
-                            <tbody id="recent-tbody"></tbody>
-                        </table>
+        <section class="chapter chapter--narrow" aria-labelledby="ch-time">
+            <div>
+                <h2 class="chapter__title" id="ch-time">Read the age off the ground.</h2>
+                <p class="chapter__lead">Old ground has more craters. That one trick dates almost every surface nobody has brought a rock back from.</p>
+                <div class="stop">
+                    <h3 class="stop__name"><a href="/surface-age">Surface Age from Crater Counts</a></h3>
+                    <p class="stop__what">Count the craters on a lava plain and read off how many billion years it has been lying there.</p>
+                </div>
+                <div class="stop stop--drawn">
+                    <img class="stop__thumb" src="/static/illustrations/equilibrium.svg" width="480" height="300" alt="">
+                    <div>
+                        <h3 class="stop__name"><a href="/equilibrium">Crater Equilibrium</a></h3>
+                        <p class="stop__what">At some point the Moon runs out of room: every new crater wipes out an old one. Watch it fill up and find where counting stops working.</p>
                     </div>
-                    <div class="mt-lg text-center">
-                        <a href="/history" class="btn btn--secondary" id="btn-view-all">View All Experiments →</a>
-                    </div>
+                </div>
+            </div>
+            <figure class="chapter__drawing">
+                <img src="/static/illustrations/surface-age.svg" width="480" height="300" alt="An hourglass above a patch of cratered plain">
+            </figure>
+        </section>
+
+        <section class="lobby-outro" aria-label="History">
+            <p class="lobby-outro__dare">Stop memorising the crater formula. Break it instead.</p>
+            <div class="stop stop--drawn">
+                <img class="stop__thumb" src="/static/illustrations/history.svg" width="480" height="300" alt="">
+                <div>
+                    <h3 class="stop__name"><a href="/history">Experiment History</a></h3>
+                    <p class="stop__what">Every run you make is kept, so last week's crater can sit right next to today's.</p>
                 </div>
             </div>
         </section>
@@ -101,48 +325,7 @@
 
 </div>
 
-<script src="/static/i18n.js?v=4"></script>
+<script src="/static/i18n.js?v=5"></script>
 <script src="/static/app.js?v=10"></script>
-<script>
-(async function () {
-    const loading = document.getElementById('recent-loading');
-    const empty   = document.getElementById('recent-empty');
-    const wrapper = document.getElementById('recent-table-wrapper');
-    const tbody   = document.getElementById('recent-tbody');
-
-    try {
-        const data = await apiGet('/api/experiments');
-        loading.classList.add('hidden');
-
-        const experiments = data.experiments || [];
-        if (experiments.length === 0) {
-            empty.classList.remove('hidden');
-            return;
-        }
-
-        // Show at most 10 recent
-        const recent = experiments.slice(0, 10);
-        recent.forEach(exp => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><a href="/experiment?id=${exp.id}" class="data-table__link">#${exp.id}</a></td>
-                <td>${formatDate(exp.created_at)}</td>
-                <td class="data-table__mono">${formatNumber(exp.impactor_diameter)} m</td>
-                <td class="data-table__mono">${formatNumber(exp.impact_velocity)} m/s</td>
-                <td class="data-table__mono">${formatNumber(exp.impact_angle)}°</td>
-                <td class="data-table__mono">${formatNumber(exp.crater_diameter)} m</td>
-                <td class="data-table__mono">${formatNumber(exp.crater_depth)} m</td>
-                <td><span class="badge badge--model">${exp.model_name}</span></td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        wrapper.classList.remove('hidden');
-    } catch (err) {
-        loading.textContent = 'Failed to load experiments.';
-        console.error(err);
-    }
-})();
-</script>
 </body>
 </html>

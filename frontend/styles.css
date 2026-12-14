@@ -79,9 +79,10 @@
     --shadow-lg:  0 0.25rem 1.5rem rgba(30, 37, 45, 0.25);
     --shadow-glow: 0 0 0 2px var(--accent);
 
-    /* Transitions: Massively's 0.2s ease-in-out */
-    --transition-fast: 0.2s ease-in-out;
-    --transition-base: 0.2s ease-in-out;
+    /* Transitions: Massively's 0.2s, but easing out fast and settling
+       (no symmetric ease-in-out) so a control answers the moment it's touched */
+    --transition-fast: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-base: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     --transition-slow: 0.5s ease;
 }
 
@@ -1211,7 +1212,7 @@ main.container {
     inset: 0;
     width: 40%;
     background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
-    animation: netSlide 1.1s ease-in-out infinite;
+    animation: netSlide 1.1s cubic-bezier(0.3, 0.1, 0.2, 1) infinite;
 }
 @keyframes netSlide {
     from { transform: translateX(-100%); }

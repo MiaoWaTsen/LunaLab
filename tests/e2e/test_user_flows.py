@@ -463,6 +463,9 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
         wait_url(page, f"{base}/")
         toggle = page.locator(".navbar__toggle")
         toggle.wait_for()
+        assert toggle.text_content().strip() == "Menu"           # the lobby is none of the pages
+        goto(page, f"{base}/moon")
+        toggle.wait_for()
         assert toggle.text_content().strip() == "3D Moon"        # names the current page
         assert not page.locator(".navbar__links").is_visible()   # collapsed until asked for
 

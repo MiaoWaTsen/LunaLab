@@ -19,7 +19,8 @@ def _page(filename: str) -> FileResponse:
 
 @router.get("/")
 def serve_index():
-    return _page("moon.html")
+    """The lobby: what LunaLab does and where to start."""
+    return _page("index.html")
 
 
 @router.get("/experiment")
