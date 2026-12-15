@@ -1,0 +1,45 @@
+# The dependency rule as configuration, checked in CI by `lint-imports`.
+# Rings (inside out): entities (simulation, terrain) -> use cases (backend.services,
+# jobs, job_types, ports, provenance, errors) -> adapters (backend.routers, api,
+# deps, schemas; database).  An inner ring must not import an outer one, directly
+# or through another module.  scripts/audit_imports.py lists every crossing.
+
+[importlinter]
+root_packages =
+    simulation
+    terrain
+    backend
+    database
+include_external_packages = True
+
+[importlinter:contract:entities]
+name = Entities import nothing from the application or a web framework
+type = forbidden
+source_modules =
+    simulation
+    terrain
+forbidden_modules =
+    backend
+    database
+    fastapi
+    starlette
+    pydantic
+
+[importlinter:contract:use-cases]
+name = Use cases import no adapter and no web framework
+type = forbidden
+source_modules =
+    backend.services
+    backend.jobs
+    backend.job_types
+    backend.ports
+    backend.provenance
+    backend.errors
+forbidden_modules =
+    database
+    backend.routers
+    backend.api
+    backend.deps
+    backend.schemas
+    fastapi
+    starlette

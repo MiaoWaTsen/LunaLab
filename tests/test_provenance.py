@@ -44,9 +44,16 @@ def package(tmp_path, monkeypatch):
                 path.write_text(textwrap.dedent(source))
             # Forget what was read before: the files have changed
             provenance.module_hashes.cache_clear()
+            provenance.data_hashes.cache_clear()
             importlib.invalidate_caches()
             for loaded in [m for m in sys.modules if m.split(".")[0] == "fp_pkg"]:
                 del sys.modules[loaded]
+
+        def data(self, name, content):
+            """Write a file into the package's data/ directory."""
+            (root / "data").mkdir(exist_ok=True)
+            (root / "data" / name).write_text(content)
+            provenance.data_hashes.cache_clear()
 
         def hashes(self, root_module="fp_pkg.model"):
             return provenance.module_hashes(root_module, ("fp_pkg",))
@@ -58,6 +65,7 @@ def package(tmp_path, monkeypatch):
     pkg.write(model=MODEL, physics=PHYSICS)
     yield pkg
     provenance.module_hashes.cache_clear()
+    provenance.data_hashes.cache_clear()
     for loaded in [m for m in sys.modules if m.split(".")[0] == "fp_pkg"]:
         del sys.modules[loaded]
 
@@ -218,3 +226,49 @@ def test_inference_batch_covers_the_model_it_runs():
 def test_crater_equilibrium_covers_the_model_it_runs():
     provenance.module_hashes.cache_clear()
     assert "simulation.equilibrium" in provenance.module_hashes("simulation.equilibrium")
+
+
+# ---------------------------------------------------------------------------
+# Data files the code names
+# ---------------------------------------------------------------------------
+
+READS_DATA = """
+    import json, os
+
+    def table():
+        with open(os.path.join(os.path.dirname(__file__), "data", "table.json")) as f:
+            return json.load(f)
+"""
+
+
+def test_a_data_file_the_code_names_changes_it(package):
+    package.write(model=READS_DATA)
+    package.data("table.json", "[1, 2]")
+    before = package.fingerprint()
+    package.data("table.json", "[1, 3]")
+    assert package.fingerprint() != before
+
+
+def test_a_data_file_reached_through_an_import_counts(package):
+    package.write(physics=READS_DATA)          # model imports physics
+    package.data("table.json", "[1, 2]")
+    before = package.fingerprint()
+    package.data("table.json", "[1, 3]")
+    assert package.fingerprint() != before
+
+
+def test_a_data_file_no_module_names_does_not_count(package):
+    package.write(model=READS_DATA)
+    package.data("table.json", "[1, 2]")
+    before = package.fingerprint()
+    package.data("other.json", "[9]")
+    assert package.fingerprint() == before
+
+
+def test_without_named_data_the_fingerprint_is_as_before(package):
+    """Adding data hashing must not mark existing results outdated when they use no data files."""
+    record = provenance.describe("fp_pkg.model", {}, 1, ("fp_pkg",))
+    assert "data" not in record
+    package.data("table.json", "[1, 2]")       # present, but MODEL does not name it
+    assert provenance.describe("fp_pkg.model", {}, 1, ("fp_pkg",))["fingerprint"] == record["fingerprint"]
+

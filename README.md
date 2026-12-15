@@ -45,6 +45,7 @@ Frontend (HTML / CSS / Vanilla JS)
 LunaLab/
 ├── main.py                  # Application entry point
 ├── requirements.txt         # Python dependencies
+├── .importlinter            # The dependency rule, checked in CI (lint-imports)
 ├── README.md
 │
 ├── backend/                 # API layer
@@ -282,8 +283,9 @@ version, and the settings used. Nobody maintains a version number by hand.
   original is kept, so the two can be compared.
 
 The fingerprint errs towards flagging: any code change in a module the result depends on
-marks it outdated, including changes that happen not to move the numbers. It does not cover
-data files. See `backend/provenance.py`.
+marks it outdated, including changes that happen not to move the numbers. It also covers the
+data files the code names in a `data/` directory beside it (`simulation/data/*.json`), but not
+a file reached any other way. See `backend/provenance.py`.
 
 The simulation endpoints in detail:
 

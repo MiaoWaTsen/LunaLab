@@ -19,9 +19,15 @@ results as outdated.  Any other edit does, including ones that happen not
 to change the numbers: the error is always on the side of saying
 "outdated" too often, never too rarely.
 
-What the fingerprint cannot see: non-Python inputs such as data files, and
-the platform's floating-point arithmetic.  Results are bit-for-bit
-reproducible on one deployment; across machines they agree to rounding.
+Data files count when the code names them: a string in a reached module
+that is the name of a file in that module's data/ directory (as
+simulation/surface_dating.py names "change6_count.json") puts the file's
+bytes into the fingerprint.  A file reached any other way (a name built at
+run time, a path outside data/) is not seen.
+
+What the fingerprint cannot see either: the platform's floating-point
+arithmetic.  Results are bit-for-bit reproducible on one deployment; across
+machines they agree to rounding.
 """
 
 import ast
@@ -120,18 +126,50 @@ def module_hashes(root: str, packages: tuple[str, ...] = SCIENCE_PACKAGES) -> di
     return dict(sorted(hashes.items()))
 
 
+@lru_cache(maxsize=None)
+def data_hashes(root: str, packages: tuple[str, ...] = SCIENCE_PACKAGES) -> dict[str, str]:
+    """
+    {path: hash of its bytes} for each data file named by a module that
+    module_hashes(root) reaches: a string constant in the module's source
+    that is the name of a file in the data/ directory beside it.
+
+    Cached, like module_hashes: data files do not change under a running process.
+    """
+    hashes: dict[str, str] = {}
+    for name in module_hashes(root, packages):
+        path = _module_file(name)
+        data_dir = os.path.join(os.path.dirname(path), "data")
+        if not os.path.isdir(data_dir):
+            continue
+        with open(path, encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+                continue
+            candidate = os.path.join(data_dir, node.value)
+            if os.path.basename(node.value) == node.value and os.path.isfile(candidate):
+                key = os.path.relpath(candidate, os.path.dirname(os.path.dirname(path))).replace(os.sep, "/")
+                with open(candidate, "rb") as data:
+                    hashes[key] = hashlib.sha256(data.read()).hexdigest()[:12]
+    return dict(sorted(hashes.items()))
+
+
 def describe(root: str, settings: dict, revision: int,
              packages: tuple[str, ...] = SCIENCE_PACKAGES) -> dict:
     """
     The provenance record stored with a result.
 
     `fingerprint` is what decides whether a result is outdated.  It covers
-    the code, the numpy version (which owns the random number streams),
-    the settings and the handler's revision; the remaining fields say what
-    went into it, or are for the record only (python, commit).
+    the code, the data files the code names, the numpy version (which owns
+    the random number streams), the settings and the handler's revision; the
+    remaining fields say what went into it, or are for the record only
+    (python, commit).
     """
     modules = module_hashes(root, packages)
     decisive = {"modules": modules, "numpy": numpy.__version__, "settings": settings, "revision": revision}
+    data = data_hashes(root, packages)
+    if data:   # only when there are some, so a result with none keeps its old fingerprint
+        decisive["data"] = data
     digest = hashlib.sha256(json.dumps(decisive, sort_keys=True).encode()).hexdigest()[:16]
     return {
         "fingerprint": digest,
