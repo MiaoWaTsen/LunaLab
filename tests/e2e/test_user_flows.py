@@ -478,11 +478,17 @@ def test_lobby_writes_its_headline_and_sketches_its_drawings(page, server):
     drawing = page.locator(".chapter__drawing svg").first
     drawing.wait_for(state="attached")
     assert drawing.get_attribute("aria-hidden") == "true"
-    drawing.scroll_into_view_if_needed()
-    page.wait_for_function(
-        "() => !document.querySelector('.chapter__drawing svg').querySelector('path[style], rect[style], circle[style], ellipse[style], line[style]')",
-        timeout=8000,
-    )
+    # Straight there: the site scrolls smoothly, and a smooth scroll cut
+    # short can leave the drawing below the fold
+    page.evaluate("document.querySelector('.chapter__drawing svg').scrollIntoView({block: 'center', behavior: 'instant'})")
+    state = ("() => { const svg = document.querySelector('.chapter__drawing svg'); const r = svg.getBoundingClientRect();"
+             " return {waiting: svg.querySelectorAll('path[style], rect[style], circle[style], ellipse[style], line[style]').length,"
+             " top: Math.round(r.top), bottom: Math.round(r.bottom), viewport: innerHeight,"
+             " running: svg.getAnimations({subtree: true}).length}; }")
+    try:
+        page.wait_for_function(f"() => ({state})().waiting === 0", timeout=15000)
+    except Exception:
+        pytest.fail(f"the drawing was not sketched: {page.evaluate(state)}")
     assert errors == []
 
 
