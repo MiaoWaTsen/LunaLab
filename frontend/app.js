@@ -264,6 +264,10 @@ const PLOTLY_LAYOUT_DEFAULTS = {
     // Plotly picks the toolbar's colours from the (transparent) paper and
     // comes out dark grey on white: set them
     modebar: { bgcolor: 'rgba(0,0,0,0)', color: '#8a9097', activecolor: '#18bfef' },
+    // Plotly fills the hover box with the trace colour; our mid-tone cyan,
+    // amber and grey are too light for white text and too dark for black.
+    // One dark box for every trace (the name beside it: styles.css)
+    hoverlabel: { bgcolor: '#212931', bordercolor: '#212931', font: { color: '#ffffff' } },
     xaxis: {
         gridcolor:  'rgba(33, 41, 49, 0.08)',
         zerolinecolor: 'rgba(33, 41, 49, 0.25)',

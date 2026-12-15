@@ -995,9 +995,15 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
     margin-right: var(--space-xs);
 }
 
-/* --- Plotly overrides (dark theme) ----------------------------------- */
+/* --- Plotly overrides ------------------------------------------------ */
 .js-plotly-plot .plotly .modebar {
     background: transparent !important;
+}
+
+/* The trace name beside a hover box: Plotly writes it in the trace colour
+   on white (2.97:1 for amber), and hoverlabel.font does not reach it */
+.js-plotly-plot .hoverlayer .hovertext text.name {
+    fill: var(--text-heading) !important;
 }
 
 /* --- Auth Modal & User Status Badge ---------------------------------- */
