@@ -466,24 +466,44 @@ def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None, conn=
     own = conn is None
     if own:
         conn = get_connection(db_path)
-    row = conn.execute("SELECT xp, level FROM users WHERE id = ?", (user_id,)).fetchone()
-    if not row:
+    # Add in the UPDATE, not in Python: the database adds to the row's latest
+    # value under a row lock, so two awards at the same moment cannot overwrite
+    # each other (reading xp first and writing xp + gain lost XP on PostgreSQL).
+    cursor = conn.execute(
+        "UPDATE users SET xp = CASE WHEN xp + ? < 0 THEN 0 ELSE xp + ? END WHERE id = ?",
+        (xp_gain, xp_gain, user_id),
+    )
+    if cursor.rowcount == 0:
         _release(conn, own)
         raise ValueError("User not found.")
 
-    new_xp = max(0, row["xp"] + xp_gain)
+    new_xp = conn.execute("SELECT xp FROM users WHERE id = ?", (user_id,)).fetchone()["xp"]
     # Level = 1 + floor(sqrt(xp / 100)): Lv1 < 100 XP, Lv2 < 400, Lv3 < 900, ...
     import math
     new_level = max(1, 1 + int(math.isqrt(new_xp // 100)))
     new_rank = get_rank_for_level(new_level)
 
     conn.execute(
-        "UPDATE users SET xp = ?, level = ?, rank_title = ? WHERE id = ?",
-        (new_xp, new_level, new_rank, user_id),
+        "UPDATE users SET level = ?, rank_title = ? WHERE id = ?",
+        (new_level, new_rank, user_id),
     )
     _finish(conn, own)
     return {"user_id": user_id, "xp": new_xp, "level": new_level, "rank_title": new_rank, "xp_gain": xp_gain}
 
+
+
+def lock_user(user_id: int, db_path: Optional[str] = None, conn=None) -> None:
+    """Hold the user's row until the transaction on `conn` ends.
+
+    A no-op write takes the row lock on PostgreSQL (and the write lock on SQLite),
+    so a second transaction for the same user waits instead of reading the same
+    state at the same time.
+    """
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
+    conn.execute("UPDATE users SET xp = xp WHERE id = ?", (user_id,))
+    _finish(conn, own)
 
 # ---------------------------------------------------------------------------
 # Challenge Records
@@ -610,6 +630,9 @@ class SqlExperimentStore:
 
     def add_user_xp(self, user_id: int, xp_gain: int) -> dict:
         return add_user_xp(user_id, xp_gain, self._db_path, conn=self._conn)
+
+    def lock_user(self, user_id: int) -> None:
+        lock_user(user_id, self._db_path, conn=self._conn)
 
     def get_user(self, user_id: int) -> Optional[dict]:
         return get_user_by_id(user_id, self._db_path, conn=self._conn)

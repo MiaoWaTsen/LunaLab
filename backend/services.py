@@ -141,12 +141,17 @@ def run_challenge(challenge_id: str, req: SimulationRequest, user: dict, store: 
     """Run a simulation as a challenge attempt: grade it, award XP and record it.
 
     The experiment, both XP awards and the challenge record are written in one
-    transaction: if any write fails, none of them is kept.
+    transaction: if any write fails, none of them is kept.  The user's row is
+    locked for the run, so a user's runs at the same moment are graded one after
+    another against each other's results.
     """
     if not get_challenge_by_id(challenge_id):
         raise HTTPException(status_code=404, detail="Challenge mission not found.")
 
     with store.transaction() as tx:
+        # One run per user at a time: two runs at once would both read the same
+        # best grade and both be paid in full for it
+        tx.lock_user(user["id"])
         sim_res = simulate_and_save(req, user, tx, surface, clock)
         eval_res = evaluate_challenge(
             challenge_id,

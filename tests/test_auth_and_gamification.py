@@ -15,6 +15,7 @@ from database.models import (
     create_session,
     get_user_by_session,
     add_user_xp,
+    get_user_by_id,
     get_rank_for_level,
 )
 from simulation.challenges import (
@@ -293,6 +294,16 @@ def test_challenge_run_that_fails_to_record_keeps_no_xp(client, auth_db, monkeyp
     xp = conn.execute("SELECT xp FROM users WHERE id = ?", (user_id,)).fetchone()[0]
     conn.close()
     assert (experiments, records, xp) == (0, 0, 0)
+
+
+def test_xp_awarded_at_the_same_moment_all_counts(auth_db):
+    """Each award adds to the stored value; reading xp then writing xp + gain lost XP on PostgreSQL."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    user = create_user("Crowd", "pass1234", db_path=auth_db)
+    with ThreadPoolExecutor(10) as pool:
+        list(pool.map(lambda _: add_user_xp(user["id"], 10, db_path=auth_db), range(20)))
+    assert get_user_by_id(user["id"], db_path=auth_db)["xp"] == 200
 
 
 def test_beating_previous_grade_earns_the_difference(client):

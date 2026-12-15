@@ -95,6 +95,9 @@ class MemoryExperimentStore:
         self.xp[user_id] = self.xp.get(user_id, 0) + xp_gain
         return {"user_id": user_id, "xp": self.xp[user_id]}
 
+    def lock_user(self, user_id):
+        pass   # one thread: nothing runs at the same time
+
     def get_user(self, user_id):
         return {"id": user_id, "xp": self.xp.get(user_id, 0)}
 

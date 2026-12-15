@@ -74,6 +74,9 @@ class ExperimentStore(Protocol):
     def add_user_xp(self, user_id: int, xp_gain: int) -> dict:
         """Award XP; returns the user's new xp, level and rank."""
 
+    def lock_user(self, user_id: int) -> None:
+        """Inside a transaction: make other transactions for this user wait until it ends."""
+
     def get_user(self, user_id: int) -> Optional[dict]:
         """The user's public profile (id, username, xp, level, rank), or None."""
 
