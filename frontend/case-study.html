@@ -357,11 +357,11 @@ function renderEtaSweep() {
             { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: observed, y1: observed,
               line: { color: OBSERVED_COLOR, width: 1.5, dash: 'dash' } },
             { type: 'line', yref: 'paper', y0: 0, y1: 1, x0: nominalEta, x1: nominalEta,
-              line: { color: '#717981', width: 1.5, dash: 'dot' } },
+              line: { color: '#686e75', width: 1.5, dash: 'dot' } },
         ],
         annotations: [
             { x: Math.log10(nominalEta), y: 1, yref: 'paper', yanchor: 'bottom', showarrow: false,
-              text: 'Published η', font: { color: '#717981' } },
+              text: 'Published η', font: { color: '#686e75' } },   // --text-muted: 5.2:1 on white
         ],
         legend: { orientation: 'h', y: -0.25 },
     }, PLOTLY_CONFIG);

@@ -891,15 +891,15 @@ function renderCraterProfile(profile, result) {
             x: 0, y: -result.crater_depth,
             text: `Floor −${formatNumber(result.crater_depth)} m`,
             showarrow: true, arrowhead: 2, ax: 50, ay: -30,
-            font: { color: '#0e8fb8', size: 10 },
-            arrowcolor: '#0e8fb8',
+            font: { color: '#0a7397', size: 10 },   // --accent-ink: 5.4:1 on white
+            arrowcolor: '#0a7397',
         },
         {
             x: craterR * 1.1, y: result.rim_height,
             text: `Rim +${formatNumber(result.rim_height)} m`,
             showarrow: true, arrowhead: 2, ax: 40, ay: -25,
-            font: { color: '#b7791f', size: 10 },
-            arrowcolor: '#b7791f',
+            font: { color: '#8f5d00', size: 10 },   // --accent-amber: 5.6:1 on white
+            arrowcolor: '#8f5d00',
         },
     ];
 

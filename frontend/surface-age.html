@@ -461,7 +461,7 @@ function renderSyntheticFits() {
     });
     const annotations = Object.entries(iso.curves).map(([age, y]) => ({
         x: Math.log10(iso.diameter[0]), y: Math.log10(y[0]), text: `${age} Ga`, showarrow: false,
-        xanchor: 'right', font: { size: 10, color: '#8a9097' },
+        xanchor: 'right', font: { size: 10, color: '#686e75' },   // --text-muted: 5.2:1 on white
     }));
     Plotly.newPlot('chart-synthetic-sfd', traces, {
         ...PLOTLY_LAYOUT_DEFAULTS,
