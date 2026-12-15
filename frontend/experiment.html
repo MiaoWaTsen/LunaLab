@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Run a new lunar crater impact simulation using a lunar crater scaling model. View interactive terrain maps and cross-section profiles.">
     <title>LunaLab — New Experiment</title>
-    <link rel="stylesheet" href="/static/styles.css?v=14">
+    <link rel="stylesheet" href="/static/styles.css?v=15">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script type="importmap">
     {
@@ -37,7 +37,7 @@
         .terrain-toggle button.active {
             background: var(--accent-indigo-glow);
             border-color: var(--accent-indigo);
-            color: var(--accent-indigo-hover);
+            color: var(--accent-ink);
         }
         .terrain-legend {
             display: flex;
@@ -104,7 +104,7 @@
             padding: 0.2rem 0.55rem;
             border-radius: 999px;
             background: rgba(24,191,239,0.12);
-            color: var(--accent-indigo-hover);
+            color: var(--accent-ink);
             font-size: 0.72rem;
             font-weight: 500;
             border: 1px solid rgba(24,191,239,0.25);
@@ -112,10 +112,11 @@
             transition: background var(--transition-fast);
         }
         .tag:hover { background: rgba(24,191,239,0.22); }
+        /* White on the cyan accent was 2.2:1; on its ink shade it is 5.4:1 */
         .tag.active {
-            background: var(--accent-indigo);
+            background: var(--accent-ink);
             color: #fff;
-            border-color: var(--accent-indigo);
+            border-color: var(--accent-ink);
         }
     </style>
 </head>

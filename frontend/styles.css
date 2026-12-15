@@ -40,8 +40,9 @@
        status only, dark enough to read on white. */
     --accent:           #18bfef;
     --accent-indigo:    #18bfef;
-    --accent-indigo-hover: #0fa6d2;
-    --link-hover: #0a7397;
+    /* The accent dark enough to be text: 5.4:1 on white, 4.8:1 on its own 14% tint */
+    --accent-ink: #0a7397;
+    --link-hover: var(--accent-ink);
     --accent-indigo-glow: rgba(24, 191, 239, 0.14);
     --accent-cyan:      #0e8fb8;
     --accent-cyan-glow: rgba(14, 143, 184, 0.1);
@@ -1109,7 +1110,7 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
 
 .user-badge__rank {
     background: var(--accent-indigo-glow);
-    color: var(--accent-indigo-hover);
+    color: var(--accent-ink);
     font-weight: 600;
     padding: 1px 7px;
     border-radius: 999px;
