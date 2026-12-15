@@ -414,7 +414,7 @@ main.container {
 }
 
 .form-input:focus {
-    border-color: var(--accent);
+    border-color: var(--focus-ring);
 }
 
 .form-input--error {
@@ -1184,8 +1184,12 @@ main.container {
 
 
 /* --- Keyboard focus -------------------------------------------------- */
+/* Dark on the white panel (the cyan accent is only 2:1 there, under the
+   3:1 a focus ring needs); cyan where the ring sits on the dark ground. */
+:root { --focus-ring: #212931; }
+.navbar, .footer { --focus-ring: var(--accent); }
 :focus-visible {
-    outline: 2px solid var(--accent-indigo);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 /* Inputs draw their own focus ring */
@@ -1334,8 +1338,9 @@ main.container {
     cursor: pointer;
     transition: border-color var(--transition-fast);
 }
-.lang-select:hover,
-.lang-select:focus-within { border-color: var(--border-hover); }
+.lang-select:hover { border-color: var(--border-hover); }
+/* The <select> inside is invisible on phones, so the ring goes on the pill */
+.lang-select:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .lang-select__icon { display: inline-flex; line-height: 1; color: var(--accent-cyan); }
 .lang-select__menu {
     appearance: none;
@@ -1381,5 +1386,4 @@ main.container {
         max-width: none;
         opacity: 0;
     }
-    .navbar__inner .lang-select:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 }

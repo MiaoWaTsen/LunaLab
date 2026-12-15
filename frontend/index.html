@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Throw a rock at the Moon and see the crater it leaves, or show LunaLab a real crater and get back the rock that probably made it.">
     <title>LunaLab — Throw a rock at the Moon</title>
-    <link rel="stylesheet" href="/static/styles.css?v=12">
+    <link rel="stylesheet" href="/static/styles.css?v=13">
     <!-- Handwriting for the lobby's loudest lines: Caveat for Latin, and
          LXGW WenKai TC for the Chinese that Caveat does not have -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +27,7 @@
 
         /* --- On the ground: the pitch, and a drawing pinned beside it --- */
         .lobby-intro {
+            --focus-ring: var(--accent);
             display: grid;
             grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
             gap: var(--space-xl);
@@ -74,11 +75,14 @@
         }
         .lobby-intro__aside {
             color: #ffffff;
-            border-bottom: 1px dotted rgba(255, 255, 255, 0.6);
-            text-decoration: none;
+            border-bottom: 0;
+            text-decoration: underline dotted rgba(255, 255, 255, 0.6);
+            text-underline-offset: 4px;
+            /* Inline padding grows the tap area to 44px without moving any line */
+            padding: 0.75rem 0;
             font-style: italic;
         }
-        .lobby-intro__aside:hover { color: var(--impact); border-bottom-color: var(--impact); }
+        .lobby-intro__aside:hover { color: var(--impact); text-decoration-color: var(--impact); }
 
         /* The pinned drawing: a print on paper, tilted, hanging over the panel's edge */
         .lobby-photo {
@@ -145,11 +149,14 @@
             font-family: var(--font-heading);
             font-weight: 900;
             font-size: 1.3rem;
+            line-height: 1.25;
             text-transform: none;
             letter-spacing: 0;
             margin: 0 0 0.35rem;
         }
-        .lobby main .stop__name a {
+        /* Same weight as styles.css's `main a:not(.btn):not(...):not(...)` and
+           later in the page, so the lobby's underline wins over its dotted rule */
+        .lobby main a.stop__link:not(.btn) {
             color: var(--text-heading);
             border-bottom: 0;
             text-decoration: underline;
@@ -157,9 +164,14 @@
             text-decoration-thickness: 3px;
             text-underline-offset: 5px;
             transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
+            /* Inline padding grows the tap area to 44px without moving any line */
+            padding: 0.55rem 0;
         }
-        .lobby main .stop__name a:hover,
-        .lobby main .stop__name a:focus-visible { color: var(--impact-ink); text-decoration-color: currentColor; }
+        .lobby main a.stop__link:not(.btn):hover,
+        .lobby main a.stop__link:not(.btn):focus-visible {
+            color: var(--impact-ink);
+            text-decoration-color: currentColor;
+        }
         .stop__what { margin: 0; line-height: 1.8; color: var(--text-primary); max-width: 52ch; }
 
         /* --- Last word: a dare, and where your runs end up --- */
@@ -249,13 +261,13 @@
                 <h2 class="chapter__title" id="ch-forward">Pick a spot. Hit it.</h2>
                 <p class="chapter__lead">No formula sheet. Change one number and watch the crater grow or shrink.</p>
                 <div class="stop">
-                    <h3 class="stop__name"><a href="/experiment">New Experiment</a></h3>
+                    <h3 class="stop__name"><a class="stop__link" href="/experiment">New Experiment</a></h3>
                     <p class="stop__what">Diameter, speed, angle, density, gravity: nine settings, one crater, saved the moment it's done.</p>
                 </div>
                 <div class="stop stop--drawn">
                     <img class="stop__thumb" src="/static/illustrations/challenges.svg" width="480" height="300" alt="">
                     <div>
-                        <h3 class="stop__name"><a href="/challenge">Lunar Impact Challenges</a></h3>
+                        <h3 class="stop__name"><a class="stop__link" href="/challenge">Lunar Impact Challenges</a></h3>
                         <p class="stop__what">A real crater is already there. Find the rock that made it. You get graded, so no hand-waving.</p>
                     </div>
                 </div>
@@ -270,20 +282,20 @@
                 <h2 class="chapter__title" id="ch-backward">Now run it backwards.</h2>
                 <p class="chapter__lead">You only ever get to see the hole, never the rock. This is where you get the rock back.</p>
                 <div class="stop">
-                    <h3 class="stop__name"><a href="/inference">Impactor Inference</a></h3>
+                    <h3 class="stop__name"><a class="stop__link" href="/inference">Impactor Inference</a></h3>
                     <p class="stop__what">Give it one crater. It tries 300,000 possible impactors and tells you which ones fit, and how likely each one is.</p>
                 </div>
                 <div class="stop stop--drawn">
                     <img class="stop__thumb" src="/static/illustrations/batch.svg" width="480" height="300" alt="">
                     <div>
-                        <h3 class="stop__name"><a href="/batch">Batch Inference</a></h3>
+                        <h3 class="stop__name"><a class="stop__link" href="/batch">Batch Inference</a></h3>
                         <p class="stop__what">Got a whole list of craters? Paste in the sizes, close the tab, go eat. It keeps working without you.</p>
                     </div>
                 </div>
                 <div class="stop stop--drawn">
                     <img class="stop__thumb" src="/static/illustrations/case-study.svg" width="480" height="300" alt="">
                     <div>
-                        <h3 class="stop__name"><a href="/case-study">Case Study: the 17 March 2013 Impact</a></h3>
+                        <h3 class="stop__name"><a class="stop__link" href="/case-study">Case Study: the 17 March 2013 Impact</a></h3>
                         <p class="stop__what">NASA filmed a flash on the Moon that night, and an orbiter later photographed the fresh crater. Can the model get from one to the other? See for yourself.</p>
                     </div>
                 </div>
@@ -298,13 +310,13 @@
                 <h2 class="chapter__title" id="ch-time">Read the age off the ground.</h2>
                 <p class="chapter__lead">Old ground has more craters. That one trick dates almost every surface nobody has brought a rock back from.</p>
                 <div class="stop">
-                    <h3 class="stop__name"><a href="/surface-age">Surface Age from Crater Counts</a></h3>
+                    <h3 class="stop__name"><a class="stop__link" href="/surface-age">Surface Age from Crater Counts</a></h3>
                     <p class="stop__what">Count the craters on a lava plain and read off how many billion years it has been lying there.</p>
                 </div>
                 <div class="stop stop--drawn">
                     <img class="stop__thumb" src="/static/illustrations/equilibrium.svg" width="480" height="300" alt="">
                     <div>
-                        <h3 class="stop__name"><a href="/equilibrium">Crater Equilibrium</a></h3>
+                        <h3 class="stop__name"><a class="stop__link" href="/equilibrium">Crater Equilibrium</a></h3>
                         <p class="stop__what">At some point the Moon runs out of room: every new crater wipes out an old one. Watch it fill up and find where counting stops working.</p>
                     </div>
                 </div>
@@ -314,12 +326,12 @@
             </figure>
         </section>
 
-        <section class="lobby-outro" aria-label="History">
-            <p class="lobby-outro__dare">Stop memorising the crater formula. Break it instead.</p>
+        <section class="lobby-outro" aria-labelledby="dare">
+            <h2 class="lobby-outro__dare" id="dare">Stop memorising the crater formula. Break it instead.</h2>
             <div class="stop stop--drawn">
                 <img class="stop__thumb" src="/static/illustrations/history.svg" width="480" height="300" alt="">
                 <div>
-                    <h3 class="stop__name"><a href="/history">Experiment History</a></h3>
+                    <h3 class="stop__name"><a class="stop__link" href="/history">Experiment History</a></h3>
                     <p class="stop__what">Every run you make is kept, so last week's crater can sit right next to today's.</p>
                 </div>
             </div>
