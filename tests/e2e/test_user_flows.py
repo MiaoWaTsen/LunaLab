@@ -462,6 +462,49 @@ def test_equilibrium_job_runs_and_draws_its_result(page, server):
     assert not missing, missing
 
 
+def test_lobby_writes_its_headline_and_sketches_its_drawings(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/")
+    # The headline is written out, then handed back to the stylesheet
+    page.wait_for_function(
+        "() => !document.documentElement.classList.contains('lobby-writing')"
+        " && getComputedStyle(document.querySelector('.lobby-intro__title')).maskImage === 'none'",
+        timeout=8000,
+    )
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.lobby-intro__actions')).opacity === '1'")
+    # A drawing turns into inline SVG and sketches itself once it is in view
+    drawing = page.locator(".chapter__drawing svg").first
+    drawing.wait_for(state="attached")
+    assert drawing.get_attribute("aria-hidden") == "true"
+    drawing.scroll_into_view_if_needed()
+    page.wait_for_function(
+        "() => !document.querySelector('.chapter__drawing svg').querySelector('path[style], rect[style], circle[style], ellipse[style], line[style]')",
+        timeout=8000,
+    )
+    assert errors == []
+
+
+def test_lobby_and_login_hold_still_for_reduced_motion(browser, server):
+    base = server["base"]
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    try:
+        goto(page, f"{base}/login")
+        assert page.evaluate("getComputedStyle(document.querySelector('.sky-live')).display") == "none"
+        register(page, base, open_login=False)
+        wait_url(page, f"{base}/")
+        page.wait_for_load_state("load")
+        assert page.evaluate("document.documentElement.classList.contains('lobby-writing')") is False
+        # The drawings stay plain images
+        assert page.locator(".chapter__drawing img").count() > 0
+        assert page.locator(".chapter__drawing svg").count() == 0
+    finally:
+        ctx.close()
+
+
 def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
     base = server["base"]
     ctx = browser.new_context(viewport={"width": 390, "height": 780})

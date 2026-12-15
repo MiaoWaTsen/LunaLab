@@ -8,6 +8,11 @@ lunar horizon, paler with distance, with crater rims in the foreground.  It
 stands where the photograph stands in HTML5 UP's "Massively" layout, behind
 the white panel.  Random choices come from a fixed seed, so the file is the
 same on every run and a change to it is a change to this script.
+
+It also writes frontend/background-live.svg, the same night for the login
+page with the sky moving: some stars twinkle, a meteor crosses now and then,
+and the Earth's clouds drift.  The animation lives inside the SVG and stops
+for anyone who asks their system for reduced motion.
 """
 
 import math
@@ -17,6 +22,43 @@ import random
 WIDTH, HEIGHT = 1600, 1000
 SEED = 7
 OUT = os.path.join(os.path.dirname(__file__), "..", "frontend", "background.svg")
+OUT_LIVE = os.path.join(os.path.dirname(__file__), "..", "frontend", "background-live.svg")
+
+CLOUDS = ('<path d="M1175 168c23-13 36 5 56-4s23 7 13 16-40 4-52 13-31-11-17-25Z"/>'
+          '<path d="M1211 233c16-7 32 2 43 11s-7 18-23 14-31-18-20-25Z"/>')
+
+# Linear timing throughout: a twinkle is uneven keyframes, not a smooth
+# ease, and the meteor and the clouds move at constant speed
+LIVE_STYLE = """<style>
+.tw { animation: twinkle linear infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 22% { opacity: .2; } 38% { opacity: .9; } 61% { opacity: .35; } 80% { opacity: .8; } }
+.meteor { animation: meteor linear infinite; opacity: 0; }
+@keyframes meteor { 0% { transform: translateX(0); opacity: 0; } 1% { opacity: 1; } 6% { transform: translateX(620px); opacity: 0; } 100% { transform: translateX(620px); opacity: 0; } }
+.clouds { animation: drift 90s linear infinite; }
+@keyframes drift { to { transform: translateX(140px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .meteor { display: none; } }
+</style>"""
+
+
+# The clouds twice, one disc-width apart, so the drift loops without a jump
+CLOUDS_LIVE = f'<g class="clouds">{CLOUDS}<g transform="translate(-140 0)">{CLOUDS}</g></g>'
+
+# In user space: a horizontal line's bounding box has no height, and a
+# gradient over the bounding box would then not be painted at all
+TRAIL = ('<linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="0">'
+         '<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>'
+         '<stop offset="1" stop-color="#ffffff" stop-opacity=".9"/></linearGradient>')
+
+# Two meteors on different cycles, so they never fall into a rhythm; drawn
+# before the ridges would put them behind the hills, so they burn out in the sky
+METEORS = (
+    '<g transform="translate(180 70) rotate(17)">'
+    '<line class="meteor" x1="0" y1="0" x2="120" y2="0" stroke="url(#trail)" stroke-width="2" '
+    'stroke-linecap="round" style="animation-duration:9s;animation-delay:2s"/></g>'
+    '<g transform="translate(720 40) rotate(24)">'
+    '<line class="meteor" x1="0" y1="0" x2="120" y2="0" stroke="url(#trail)" stroke-width="1.6" '
+    'stroke-linecap="round" style="animation-duration:13s;animation-delay:6.5s"/></g>'
+)
 
 
 def ridge(rng: random.Random, y: float, amplitude: float, step: int) -> str:
@@ -29,13 +71,20 @@ def ridge(rng: random.Random, y: float, amplitude: float, step: int) -> str:
     return "".join(points)
 
 
-def build() -> str:
+def build(live: bool = False) -> str:
+    """The background; with live, the login page's animated version."""
     rng = random.Random(SEED)
-    stars = "".join(
-        f'<circle cx="{rng.random() * WIDTH:.0f}" cy="{rng.random() * HEIGHT * 0.6:.0f}" '
-        f'r="{rng.random() ** 3 * 1.8 + 0.3:.2f}" opacity="{0.35 + rng.random() * 0.6:.2f}"/>'
-        for _ in range(240)
-    )
+    # Its own generator, so the static file stays exactly what it was
+    twinkle = random.Random(SEED + 1)
+    star_list = []
+    for i in range(240):
+        attrs = (f'cx="{rng.random() * WIDTH:.0f}" cy="{rng.random() * HEIGHT * 0.6:.0f}" '
+                 f'r="{rng.random() ** 3 * 1.8 + 0.3:.2f}" opacity="{0.35 + rng.random() * 0.6:.2f}"')
+        if live and i % 6 == 0:
+            attrs += (f' class="tw" style="animation-duration:{2.5 + twinkle.random() * 4:.1f}s;'
+                      f'animation-delay:-{twinkle.random() * 6:.1f}s"')
+        star_list.append(f"<circle {attrs}/>")
+    stars = "".join(star_list)
     far = ridge(rng, 600, 55, 40)
     mid = ridge(rng, 690, 42, 32)
     near = ridge(rng, 780, 28, 24)
@@ -51,22 +100,23 @@ def build() -> str:
 <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7480"/><stop offset=".25" stop-color="#3a434e"/><stop offset="1" stop-color="#232a33"/></linearGradient>
 <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a929c"/><stop offset=".2" stop-color="#454e59"/><stop offset="1" stop-color="#1a2028"/></linearGradient>
 <radialGradient id="earth" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#7fd3f2"/><stop offset=".55" stop-color="#2b7fb8"/><stop offset="1" stop-color="#0f3556"/></radialGradient>
-<clipPath id="disc"><circle cx="1230" cy="200" r="70"/></clipPath>
-</defs>
+<clipPath id="disc"><circle cx="1230" cy="200" r="70"/></clipPath>{TRAIL if live else ""}
+</defs>{LIVE_STYLE if live else ""}
 <rect width="{WIDTH}" height="{HEIGHT}" fill="url(#sky)"/>
 <g fill="#ffffff">{stars}</g>
 <circle cx="1230" cy="200" r="70" fill="url(#earth)"/>
-<g clip-path="url(#disc)" fill="#eef6fa" opacity=".75"><path d="M1175 168c23-13 36 5 56-4s23 7 13 16-40 4-52 13-31-11-17-25Z"/><path d="M1211 233c16-7 32 2 43 11s-7 18-23 14-31-18-20-25Z"/></g>
+<g clip-path="url(#disc)" fill="#eef6fa" opacity=".75">{CLOUDS_LIVE if live else CLOUDS}</g>
 <circle cx="1265" cy="187" r="86" fill="#05080c" opacity=".93" clip-path="url(#disc)"/>
 <path d="{far}" fill="url(#far)" opacity=".85"/>
 <path d="{mid}" fill="url(#mid)"/>
 <path d="{near}" fill="url(#near)"/>
-<g fill="#141a21" stroke="#5b6470" stroke-width="2" opacity=".9">{"".join(rims)}</g>
+<g fill="#141a21" stroke="#5b6470" stroke-width="2" opacity=".9">{"".join(rims)}</g>{METEORS if live else ""}
 </svg>
 """
 
 
 if __name__ == "__main__":
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(build())
-    print(f"wrote {os.path.normpath(OUT)}")
+    for path, live in ((OUT, False), (OUT_LIVE, True)):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(build(live))
+        print(f"wrote {os.path.normpath(path)}")

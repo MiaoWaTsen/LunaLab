@@ -11,6 +11,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+    <script>
+        // lobby.js writes the headline out by hand: keep it hidden until then,
+        // unless the reader asked for reduced motion, and never for long
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('lobby-writing');
+            setTimeout(function () { document.documentElement.classList.remove('lobby-writing'); }, 4000);
+        }
+    </script>
     <style>
         /*
          * The lobby.  Its own rules, on top of the shared Massively shell:
@@ -50,6 +58,14 @@
             text-wrap: balance;
             margin: 0 0 var(--space-lg);
         }
+        /* Before lobby.js writes the headline: the headline and what follows
+           it are not there yet */
+        .lobby-writing .lobby-intro__title {
+            -webkit-mask-image: linear-gradient(transparent, transparent);
+            mask-image: linear-gradient(transparent, transparent);
+        }
+        .lobby-writing .lobby-intro__pitch,
+        .lobby-writing .lobby-intro__actions { opacity: 0; }
         .lobby-intro__pitch {
             font-size: 1.12rem;
             line-height: 1.8;
@@ -349,5 +365,6 @@
 
 <script src="/static/i18n.js?v=6"></script>
 <script src="/static/app.js?v=12"></script>
+<script src="/static/lobby.js?v=1"></script>
 </body>
 </html>

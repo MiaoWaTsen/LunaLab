@@ -35,6 +35,26 @@
             align-items: center;
             gap: 12px;
         }
+        /* The same night with the sky moving (scripts/build_background.py).
+           An <object>, not a CSS background: the browser then repaints only
+           the stars that change, not the whole screen every frame.  Under
+           reduced motion it is not shown and the still ground stays */
+        .sky-live {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .sky-live object { display: block; width: 100%; height: 100%; }
+        .sky-live::after {     /* Massively's dot screen, as on the still ground */
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.2px) 0 0 / 4px 4px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sky-live { display: none; }
+        }
         .login-lobby__tagline {
             color: rgba(255, 255, 255, 0.85);
             font-style: italic;
@@ -45,6 +65,9 @@
     </style>
 </head>
 <body>
+<div class="sky-live" aria-hidden="true">
+    <object data="/static/background-live.svg?v=2" type="image/svg+xml" tabindex="-1" aria-hidden="true"></object>
+</div>
 <div class="login-lobby">
     <div class="login-lobby__brand"><span class="navbar__brand-icon navbar__brand-icon--lg" aria-hidden="true"></span> LunaLab</div>
     <p class="login-lobby__tagline">Sign in to access lunar impact simulations and mission challenges.</p>

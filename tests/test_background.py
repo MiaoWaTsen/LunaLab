@@ -7,7 +7,7 @@ writes, so nobody edits one and forgets the other.
 import os
 import xml.etree.ElementTree as ET
 
-from scripts.build_background import OUT, build
+from scripts.build_background import OUT, OUT_LIVE, build
 
 
 def test_background_is_what_the_script_builds():
@@ -19,3 +19,20 @@ def test_background_is_well_formed_svg():
     root = ET.fromstring(build())
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
     assert os.path.basename(OUT) == "background.svg"
+
+
+def test_live_background_is_what_the_script_builds():
+    with open(OUT_LIVE, encoding="utf-8") as f:
+        assert f.read() == build(live=True), "run: python scripts/build_background.py"
+
+
+def test_live_background_is_the_same_night_and_can_hold_still():
+    still, live = ET.fromstring(build()), ET.fromstring(build(live=True))
+    svg = "{http://www.w3.org/2000/svg}"
+    # The same stars, ridges and craters: only the motion is added
+    assert len(live.findall(f"{svg}g/{svg}circle")) == len(still.findall(f"{svg}g/{svg}circle")) == 240
+    assert build(live=True).count('class="tw"') == 40
+    assert build(live=True).count('class="meteor"') == 2
+    # Reduced motion stops it from inside the file as well as from the page
+    assert "prefers-reduced-motion: reduce" in build(live=True)
+    assert "<style>" not in build()
