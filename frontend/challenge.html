@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Gamified Lunar Impact Missions. Challenge real-world crater replication, achieve scientific grades, and earn research commander ranks.">
     <title>LunaLab — Mission Challenges</title>
-    <link rel="stylesheet" href="/static/styles.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=16">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
@@ -61,7 +61,7 @@
                         <span class="badge badge--model" id="mission-badge" style="margin-bottom: 6px; display: inline-block;">Target Mission</span>
                         <h2 class="card__title" id="mission-title" style="margin: 0;">—</h2>
                     </div>
-                    <div id="mission-difficulty" class="badge" style="background: rgba(24, 191, 239, 0.2); color: #0e8fb8;">—</div>
+                    <div id="mission-difficulty" class="badge" style="background: rgba(24, 191, 239, 0.2); color: var(--accent-ink);">—</div>
                 </div>
 
                 <p id="mission-desc" style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.6; margin-bottom: var(--space-md);">
@@ -69,7 +69,7 @@
                 </p>
 
                 <div class="card" style="background: var(--bg-secondary); border-color: rgba(24, 191, 239, 0.3); padding: var(--space-md); margin-bottom: var(--space-lg);">
-                    <div style="font-size: 0.82rem; font-weight: 600; color: #0e8fb8; margin-bottom: 4px;">Scientific Briefing:</div>
+                    <div style="font-size: 0.82rem; font-weight: 600; color: var(--accent-ink); margin-bottom: 4px;">Scientific Briefing:</div>
                     <div id="mission-tips" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">—</div>
                 </div>
 
@@ -118,7 +118,7 @@
                 <div class="text-center" style="margin-bottom: var(--space-lg);">
                     <div class="grade-badge" id="eval-grade-badge">S</div>
                     <h2 style="font-size: 1.6rem; color: var(--text-heading); margin-bottom: 4px;" id="eval-score-text">Score: 95.0 / 100</h2>
-                    <div class="badge" id="eval-xp-badge" style="background: rgba(24, 191, 239, 0.2); color: #0e8fb8; font-size: 0.85rem; padding: 4px 12px;">
+                    <div class="badge" id="eval-xp-badge" style="background: rgba(24, 191, 239, 0.2); color: var(--accent-ink); font-size: 0.85rem; padding: 4px 12px;">
                         +150 XP Awarded
                     </div>
                 </div>
@@ -253,7 +253,7 @@ function renderChallengeCards() {
                 </p>
             </div>
             <div>
-                <div style="font-size: 0.78rem; font-family: var(--font-mono); color: #0e8fb8; margin-bottom: var(--space-md);">
+                <div style="font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent-ink); margin-bottom: var(--space-md);">
                     Target ⌀ ${ch.target_diameter ? formatLength(ch.target_diameter) : 'Special Energy Threshold'}
                 </div>
                 <button type="button" class="btn btn--secondary" style="width: 100%; font-size: 0.82rem;" onclick="selectChallenge('${ch.id}')">
