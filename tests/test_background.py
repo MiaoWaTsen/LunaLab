@@ -31,8 +31,10 @@ def test_live_background_is_the_same_night_and_can_hold_still():
     svg = "{http://www.w3.org/2000/svg}"
     # The same stars, ridges and craters: only the motion is added
     assert len(live.findall(f"{svg}g/{svg}circle")) == len(still.findall(f"{svg}g/{svg}circle")) == 240
-    assert build(live=True).count('class="tw"') == 40
-    assert build(live=True).count('class="meteor"') == 2
+    live_svg = build(live=True)
+    assert live_svg.count('class="tw"') == 80 + 36       # a third of the stars, and the bright ones
+    assert live_svg.count('class="glint"') == 7
+    assert live_svg.count('class="meteor"') == 6
     # Reduced motion stops it from inside the file as well as from the page
     assert "prefers-reduced-motion: reduce" in build(live=True)
     assert "<style>" not in build()
