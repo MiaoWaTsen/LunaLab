@@ -45,6 +45,8 @@ function setStoredUser(user) {
 // ---------------------------------------------------------------------------
 
 const LOGIN_PATH = '/login';
+// Signing in always lands in the lobby, whichever page sent you to log in
+const LOBBY_PATH = '/';
 
 function isLoginPage() {
     return window.location.pathname === LOGIN_PATH;
@@ -52,17 +54,7 @@ function isLoginPage() {
 
 function redirectToLogin() {
     if (isLoginPage()) return;
-    const next = window.location.pathname + window.location.search;
-    window.location.replace(`${LOGIN_PATH}?next=${encodeURIComponent(next)}`);
-}
-
-// Only allow same-site relative paths as the post-login destination
-function getPostLoginTarget() {
-    const next = new URLSearchParams(window.location.search).get('next');
-    if (next && next.startsWith('/') && !next.startsWith('//') && next !== LOGIN_PATH) {
-        return next;
-    }
-    return '/';
+    window.location.replace(LOGIN_PATH);
 }
 
 if (!isLoginPage() && !getAuthToken()) {
@@ -501,7 +493,7 @@ async function handleAuthSubmit(e) {
         setAuthToken(res.token);
         setStoredUser(res.user);
         if (isLoginPage()) {
-            window.location.replace(getPostLoginTarget());
+            window.location.replace(LOBBY_PATH);
             return;
         }
         closeAuthModal();
@@ -637,7 +629,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const me = await apiGet('/api/auth/me');
             setStoredUser(me);
             if (isLoginPage()) {
-                window.location.replace(getPostLoginTarget());
+                window.location.replace(LOBBY_PATH);
                 return;
             }
         } catch (_) {

@@ -114,12 +114,20 @@ def register(page, base, open_login=True):
     return username
 
 
-def test_unauthenticated_visit_redirects_to_login_and_back(page, server):
+def test_unauthenticated_visit_logs_in_to_the_lobby(page, server):
+    """Signing in lands in the lobby, not back on the page that sent you to log in."""
     base = server["base"]
-    goto(page, f"{base}/history")
-    wait_url(page, "**/login?next=%2Fhistory")
+    goto(page, f"{base}/experiment")
+    wait_url(page, f"{base}/login")
     register(page, base, open_login=False)
-    wait_url(page, f"{base}/history")
+    wait_url(page, f"{base}/")
+
+
+def test_an_old_login_link_with_next_still_lands_in_the_lobby(page, server):
+    base = server["base"]
+    goto(page, f"{base}/login?next=%2Fexperiment")
+    register(page, base, open_login=False)
+    wait_url(page, f"{base}/")
 
 
 def test_tycho_preset_produces_complex_crater(page, server):
@@ -152,7 +160,7 @@ def test_expired_session_returns_to_login(page, server):
     conn.commit()
     conn.close()
     goto(page, f"{base}/experiment")
-    wait_url(page, "**/login?next=%2Fexperiment")
+    wait_url(page, f"{base}/login")
 
 
 def test_challenge_run_updates_records_table(page, server):
