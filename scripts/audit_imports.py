@@ -9,7 +9,7 @@ ROOT  the repository to scan (default: the current directory).
 Each module is placed in a ring, 0 being the innermost:
 
     0  Entities             simulation/, terrain/
-    1  Use cases            backend/services, jobs, job_types, provenance, ports
+    1  Use cases            backend/services, jobs, job_types, provenance, ports, errors
     2  Interface adapters   backend/routers, schemas, deps, api; database/
     3  Frameworks, drivers  scripts/, main.py
 
@@ -37,7 +37,7 @@ import sys
 LAYER = {
     "simulation": 0, "terrain": 0,
     "backend.services": 1, "backend.job_types": 1, "backend.jobs": 1,
-    "backend.provenance": 1, "backend.ports": 1,
+    "backend.provenance": 1, "backend.ports": 1, "backend.errors": 1,
     "backend.routers": 2, "backend.schemas": 2, "backend.deps": 2, "backend.api": 2,
     "database": 2,
     "scripts": 3, "main": 3,

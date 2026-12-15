@@ -1,11 +1,13 @@
 """Simulations and the experiments they are saved as."""
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.deps import get_experiment_store, get_surface_provider, require_user
 from backend.ports import ExperimentStore
 from backend.schemas import CompareRequest, ElevationField, SimulationRequest, SimulationResponse
-from backend.services import can_access, get_owned_experiment, simulate_and_save, with_crater_type
+from backend.services import SimulationInput, can_access, get_owned_experiment, simulate_and_save, with_crater_type
 from database.models import delete_experiment, get_all_experiments, get_experiments_by_ids
 from simulation.crater_model import generate_crater_profile
 from terrain.asymmetric_crater import generate_asymmetric_elevation_field
@@ -21,7 +23,8 @@ def create_simulation(req: SimulationRequest, user: dict = Depends(require_user)
     """
     Run a crater-scaling simulation and persist the result.
     """
-    return simulate_and_save(req, user, store, surface)
+    outcome = simulate_and_save(SimulationInput(**req.model_dump()), user, store, surface)
+    return SimulationResponse(**asdict(outcome))
 
 
 @router.get("/experiments")

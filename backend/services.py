@@ -8,10 +8,10 @@ module imports no database code, so a test can hand it fakes.
 """
 
 import json
+from dataclasses import asdict, dataclass, field
+from typing import Optional
 
-from fastapi import HTTPException
-
-from backend.schemas import SimulationRequest, SimulationResponse
+from backend.errors import InvalidInput, NotFound
 from backend.ports import Clock, ExperimentStore, utc_now
 from simulation.crater_model import (
     DEFAULT_IMPACTOR_DENSITY,
@@ -34,6 +34,39 @@ SIMULATION_XP = 15
 DAILY_SIMULATION_XP_LIMIT = 10
 
 
+
+@dataclass(frozen=True)
+class SimulationInput:
+    """What a simulation needs: the router fills it from the API request (backend.schemas)."""
+    impactor_diameter: float
+    impact_velocity: float
+    impact_angle: float
+    impactor_density: Optional[float] = None
+    target_density: Optional[float] = None
+    surface_gravity: Optional[float] = None
+    impact_azimuth: float = 0.0
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+@dataclass
+class SimulationOutcome:
+    """What a simulation produced: the router turns it into the API response."""
+    experiment_id: int
+    crater_diameter: float
+    crater_depth: float
+    rim_height: float
+    ejecta_volume: float
+    transient_crater_diameter: float
+    energy_joules: float
+    model: str
+    warnings: list = field(default_factory=list)
+    impact_azimuth: float = 0.0
+    impact_location: Optional[dict] = None
+    crater_type: str = "simple"
+    xp_awarded: int = 0
+
+
 def can_access(exp: dict, user: dict) -> bool:
     """Owners see their experiments; legacy rows with no owner are shared."""
     return exp.get("user_id") is None or exp["user_id"] == user["id"]
@@ -43,7 +76,7 @@ def get_owned_experiment(experiment_id: int, user: dict, store: ExperimentStore)
     exp = store.get_experiment(experiment_id)
     if exp is None or not can_access(exp, user):
         # 404 rather than 403 so other users' experiment ids are not revealed
-        raise HTTPException(status_code=404, detail="Experiment not found.")
+        raise NotFound("Experiment not found.")
     return exp
 
 
@@ -52,8 +85,8 @@ def with_crater_type(exp: dict) -> dict:
     return {**exp, "crater_type": classify_crater(exp["crater_diameter"], exp["surface_gravity"])}
 
 
-def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore,
-                      surface: LunarSurfaceProvider, clock: Clock = utc_now) -> SimulationResponse:
+def simulate_and_save(req: SimulationInput, user: dict, store: ExperimentStore,
+                      surface: LunarSurfaceProvider, clock: Clock = utc_now) -> SimulationOutcome:
     """Run a crater-scaling simulation, persist it and award research XP."""
 
     # Build domain object
@@ -72,13 +105,13 @@ def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore
         try:
             elevation = surface.get_elevation(req.latitude, req.longitude)
         except ValueError as e:
-            raise HTTPException(status_code=422, detail=str(e))
+            raise InvalidInput(str(e))
 
     # Run simulation (may raise ValidationError)
     try:
         result = run_simulation(params)
     except ValidationError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise InvalidInput(str(e))
 
     # Persist to database
     experiment_data = {
@@ -119,7 +152,7 @@ def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore
             "elevation": elevation
         }
 
-    return SimulationResponse(
+    return SimulationOutcome(
         experiment_id=experiment_id,
         crater_diameter=result.crater_diameter,
         crater_depth=result.crater_depth,
@@ -136,7 +169,7 @@ def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore
     )
 
 
-def run_challenge(challenge_id: str, req: SimulationRequest, user: dict, store: ExperimentStore,
+def run_challenge(challenge_id: str, req: SimulationInput, user: dict, store: ExperimentStore,
                   surface: LunarSurfaceProvider, clock: Clock = utc_now) -> dict:
     """Run a simulation as a challenge attempt: grade it, award XP and record it.
 
@@ -146,7 +179,7 @@ def run_challenge(challenge_id: str, req: SimulationRequest, user: dict, store: 
     another against each other's results.
     """
     if not get_challenge_by_id(challenge_id):
-        raise HTTPException(status_code=404, detail="Challenge mission not found.")
+        raise NotFound("Challenge mission not found.")
 
     with store.transaction() as tx:
         # One run per user at a time: two runs at once would both read the same
@@ -160,7 +193,7 @@ def run_challenge(challenge_id: str, req: SimulationRequest, user: dict, store: 
                 "crater_depth": sim_res.crater_depth,
                 "energy_joules": sim_res.energy_joules,
             },
-            req.model_dump(),
+            asdict(req),
         )
 
         previous_best = tx.get_best_challenge_grade(user["id"], challenge_id)

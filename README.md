@@ -54,6 +54,7 @@ LunaLab/
 │   │                        #   experiments, jobs, moon, science, pages)
 │   ├── services.py          # Use cases shared between routers
 │   ├── ports.py             # Interfaces the use cases need (job queue, experiment store, clock)
+│   ├── errors.py            # Errors the use cases raise; api.py turns them into HTTP statuses
 │   ├── jobs.py              # Background job runner and worker thread
 │   ├── job_types.py         # The kinds of background job
 │   ├── provenance.py        # Fingerprint of the code behind a result

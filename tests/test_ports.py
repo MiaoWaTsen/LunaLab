@@ -10,6 +10,7 @@ either fail or quietly touch a real database.
 import ast
 import pathlib
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -17,9 +18,9 @@ from pydantic import BaseModel
 
 from backend.jobs import JobType, Worker, run_next_job
 from backend.ports import CANCELLED, FAILED, QUEUED, RUNNING, SUCCEEDED
-from backend.schemas import SimulationRequest
-from backend.services import (DAILY_SIMULATION_XP_LIMIT, SIMULATION_XP, get_owned_experiment, run_challenge,
-                              simulate_and_save)
+from backend.errors import NotFound
+from backend.services import (DAILY_SIMULATION_XP_LIMIT, SIMULATION_XP, SimulationInput, get_owned_experiment,
+                              run_challenge, simulate_and_save)
 from terrain.lunar_surface import FallbackSurfaceProvider
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -178,7 +179,7 @@ def test_worker_cleanup_uses_its_clock():
 # The simulation use case on an in-memory store and a fake clock
 # ---------------------------------------------------------------------------
 
-REQUEST = SimulationRequest(impactor_diameter=5.0, impact_velocity=18_000.0, impact_angle=45.0)
+REQUEST = SimulationInput(impactor_diameter=5.0, impact_velocity=18_000.0, impact_angle=45.0)
 USER = {"id": 7}
 
 
@@ -202,9 +203,9 @@ def test_simulation_reads_elevation_from_the_surface_it_is_given():
 
     clock = FakeClock(datetime(2026, 3, 1, tzinfo=timezone.utc))
     store = MemoryExperimentStore(clock)
-    req = REQUEST.model_copy(update={"latitude": 10.0, "longitude": 20.0})
+    req = replace(REQUEST, latitude=10.0, longitude=20.0)
     res = simulate_and_save(req, USER, store, Flat(), clock)
-    assert res.impact_location.elevation == -1234.5
+    assert res.impact_location["elevation"] == -1234.5
     assert store.experiments[0]["surface_elevation"] == -1234.5
 
 
@@ -212,9 +213,8 @@ def test_experiments_of_other_users_are_not_found():
     store = MemoryExperimentStore(FakeClock(datetime(2026, 3, 1, tzinfo=timezone.utc)))
     store.save_experiment({"user_id": 1})
     assert get_owned_experiment(1, {"id": 1}, store)["id"] == 1
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(NotFound):
         get_owned_experiment(1, {"id": 2}, store)
-    assert getattr(caught.value, "status_code", None) == 404
 
 
 def test_challenge_run_records_the_attempt_and_its_xp():
@@ -262,3 +262,11 @@ def test_science_imports_nothing_from_the_application(path):
 @pytest.mark.parametrize("name", ["ports.py", "jobs.py", "services.py"])
 def test_use_cases_do_not_import_the_database(name):
     assert "database" not in imported_packages(ROOT / "backend" / name)
+
+
+def test_services_know_nothing_of_http():
+    """Errors are its own (backend/errors.py) and so are its inputs and outputs, not the API's schemas."""
+    tree = ast.parse((ROOT / "backend" / "services.py").read_text(encoding="utf-8"))
+    modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+    modules |= {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+    assert not {m for m in modules if m.split(".")[0] in ("fastapi", "starlette") or m == "backend.schemas"}

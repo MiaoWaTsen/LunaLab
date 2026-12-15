@@ -1,11 +1,13 @@
 """Gamified challenge missions."""
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends
 
 from backend.deps import get_experiment_store, get_surface_provider, require_user
 from backend.ports import ExperimentStore
-from backend.schemas import ChallengeSubmitRequest
-from backend.services import run_challenge as run_challenge_use_case
+from backend.schemas import ChallengeSubmitRequest, SimulationResponse
+from backend.services import SimulationInput, run_challenge as run_challenge_use_case
 from database.models import get_user_challenge_records
 from simulation.challenges import CHALLENGES
 from terrain.lunar_surface import LunarSurfaceProvider
@@ -24,7 +26,8 @@ def run_challenge(challenge_id: str, req: ChallengeSubmitRequest, user: dict = D
                   store: ExperimentStore = Depends(get_experiment_store),
                   surface: LunarSurfaceProvider = Depends(get_surface_provider)):
     """Run a simulation as a challenge attempt, grade it and award XP (backend.services.run_challenge)."""
-    return run_challenge_use_case(challenge_id, req.simulation, user, store, surface)
+    result = run_challenge_use_case(challenge_id, SimulationInput(**req.simulation.model_dump()), user, store, surface)
+    return {**result, "simulation": SimulationResponse(**asdict(result["simulation"]))}
 
 
 @router.get("/history")

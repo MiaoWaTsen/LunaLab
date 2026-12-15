@@ -20,11 +20,13 @@ simulation math or direct SQL.
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.errors import InvalidInput, NotFound
 from backend.job_types import JOB_TYPES
 from backend.jobs import Worker
 from backend.routers import auth, challenges, experiments, jobs, moon, pages, science
@@ -109,6 +111,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# The use cases raise their own errors (backend/errors.py); this is the one
+# place that decides which HTTP status each becomes.
+@app.exception_handler(NotFound)
+def _not_found(request: Request, exc: NotFound):
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidInput)
+def _invalid_input(request: Request, exc: InvalidInput):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
 
 app.include_router(auth.router)
 app.include_router(challenges.router)
