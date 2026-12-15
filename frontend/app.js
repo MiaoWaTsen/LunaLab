@@ -252,11 +252,13 @@ function formatEnergy(joules) {
 // Plotly layout for charts on the white panel
 // ---------------------------------------------------------------------------
 
+const PLOTLY_FONT_FAMILY = "'Source Sans 3', 'Noto Sans TC', Helvetica, sans-serif";
+
 const PLOTLY_LAYOUT_DEFAULTS = {
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor:  'rgba(0,0,0,0)',
     font: {
-        family: "'Source Sans 3', 'Noto Sans TC', Helvetica, sans-serif",
+        family: PLOTLY_FONT_FAMILY,
         color:  '#5c636b',
         size:   12,
     },
@@ -266,8 +268,13 @@ const PLOTLY_LAYOUT_DEFAULTS = {
     modebar: { bgcolor: 'rgba(0,0,0,0)', color: '#8a9097', activecolor: '#18bfef' },
     // Plotly fills the hover box with the trace colour; our mid-tone cyan,
     // amber and grey are too light for white text and too dark for black.
-    // One dark box for every trace (the name beside it: styles.css)
-    hoverlabel: { bgcolor: '#212931', bordercolor: '#212931', font: { color: '#ffffff' } },
+    // One dark box for every trace (the name beside it: styles.css).
+    // Plotly does not pass layout.font.family on to the box: it is Arial
+    hoverlabel: {
+        bgcolor: '#212931',
+        bordercolor: '#212931',
+        font: { family: PLOTLY_FONT_FAMILY, color: '#ffffff' },
+    },
     xaxis: {
         gridcolor:  'rgba(33, 41, 49, 0.08)',
         zerolinecolor: 'rgba(33, 41, 49, 0.25)',
