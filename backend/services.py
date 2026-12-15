@@ -22,6 +22,7 @@ from simulation.crater_model import (
     classify_crater,
     run_simulation,
 )
+from simulation.challenges import award_challenge_xp, evaluate_challenge, get_challenge_by_id
 from terrain.lunar_surface import LunarSurfaceProvider
 
 # Posterior draws per inference.  The reported percentiles are computed from
@@ -133,3 +134,49 @@ def simulate_and_save(req: SimulationRequest, user: dict, store: ExperimentStore
         crater_type=result.crater_type,
         xp_awarded=xp_awarded,
     )
+
+
+def run_challenge(challenge_id: str, req: SimulationRequest, user: dict, store: ExperimentStore,
+                  surface: LunarSurfaceProvider, clock: Clock = utc_now) -> dict:
+    """Run a simulation as a challenge attempt: grade it, award XP and record it.
+
+    The experiment, both XP awards and the challenge record are written in one
+    transaction: if any write fails, none of them is kept.
+    """
+    if not get_challenge_by_id(challenge_id):
+        raise HTTPException(status_code=404, detail="Challenge mission not found.")
+
+    with store.transaction() as tx:
+        sim_res = simulate_and_save(req, user, tx, surface, clock)
+        eval_res = evaluate_challenge(
+            challenge_id,
+            {
+                "crater_diameter": sim_res.crater_diameter,
+                "crater_depth": sim_res.crater_depth,
+                "energy_joules": sim_res.energy_joules,
+            },
+            req.model_dump(),
+        )
+
+        previous_best = tx.get_best_challenge_grade(user["id"], challenge_id)
+        xp = award_challenge_xp(eval_res["grade"], previous_best)
+        eval_res["xp_gain"] = xp
+        eval_res["previous_best_grade"] = previous_best
+        if xp == 0:
+            eval_res["xp_note"] = f"No XP: your best grade on this mission is already {previous_best}. Beat it to earn more."
+        elif previous_best:
+            eval_res["xp_note"] = f"New best (previous {previous_best}): you earn the difference."
+        tx.add_user_xp(user["id"], xp)
+
+        eval_res["record_id"] = tx.save_challenge_record({
+            "user_id": user["id"],
+            "challenge_id": challenge_id,
+            "score": eval_res["score"],
+            "grade": eval_res["grade"],
+            "diameter_error_pct": eval_res["diameter_error_pct"],
+            "depth_error_pct": eval_res["depth_error_pct"],
+            "experiment_id": sim_res.experiment_id,
+        })
+        updated_user = tx.get_user(user["id"])
+
+    return {"evaluation": eval_res, "simulation": sim_res, "user": updated_user}

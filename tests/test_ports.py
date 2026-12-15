@@ -9,6 +9,7 @@ either fail or quietly touch a real database.
 
 import ast
 import pathlib
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -17,7 +18,8 @@ from pydantic import BaseModel
 from backend.jobs import JobType, Worker, run_next_job
 from backend.ports import CANCELLED, FAILED, QUEUED, RUNNING, SUCCEEDED
 from backend.schemas import SimulationRequest
-from backend.services import DAILY_SIMULATION_XP_LIMIT, SIMULATION_XP, get_owned_experiment, simulate_and_save
+from backend.services import (DAILY_SIMULATION_XP_LIMIT, SIMULATION_XP, get_owned_experiment, run_challenge,
+                              simulate_and_save)
 from terrain.lunar_surface import FallbackSurfaceProvider
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -76,6 +78,7 @@ class MemoryExperimentStore:
         self.clock = clock
         self.experiments = []
         self.xp = {}
+        self.challenge_records = []
 
     def save_experiment(self, data):
         self.experiments.append({**data, "id": len(self.experiments) + 1, "created_at": self.clock()})
@@ -91,6 +94,28 @@ class MemoryExperimentStore:
     def add_user_xp(self, user_id, xp_gain):
         self.xp[user_id] = self.xp.get(user_id, 0) + xp_gain
         return {"user_id": user_id, "xp": self.xp[user_id]}
+
+    def get_user(self, user_id):
+        return {"id": user_id, "xp": self.xp.get(user_id, 0)}
+
+    def get_best_challenge_grade(self, user_id, challenge_id):
+        grades = {r["grade"] for r in self.challenge_records
+                  if r["user_id"] == user_id and r["challenge_id"] == challenge_id}
+        return next((g for g in "SABC" if g in grades), None)
+
+    def save_challenge_record(self, data):
+        self.challenge_records.append(data)
+        return len(self.challenge_records)
+
+    @contextmanager
+    def transaction(self):
+        """Like the database: if the block raises, every write in it is undone."""
+        saved = (list(self.experiments), dict(self.xp), list(self.challenge_records))
+        try:
+            yield self
+        except BaseException:
+            self.experiments, self.xp, self.challenge_records = saved
+            raise
 
 
 class FakeClock:
@@ -187,6 +212,27 @@ def test_experiments_of_other_users_are_not_found():
     with pytest.raises(Exception) as caught:
         get_owned_experiment(1, {"id": 2}, store)
     assert getattr(caught.value, "status_code", None) == 404
+
+
+def test_challenge_run_records_the_attempt_and_its_xp():
+    clock = FakeClock(datetime(2026, 3, 1, tzinfo=timezone.utc))
+    store = MemoryExperimentStore(clock)
+    res = run_challenge("apollo_tranquillity", REQUEST, USER, store, FallbackSurfaceProvider(), clock)
+    assert len(store.experiments) == 1 and len(store.challenge_records) == 1
+    assert store.challenge_records[0]["experiment_id"] == res["simulation"].experiment_id
+    assert res["user"]["xp"] == SIMULATION_XP + res["evaluation"]["xp_gain"]
+
+
+def test_a_failed_challenge_write_keeps_nothing():
+    class FailingRecords(MemoryExperimentStore):
+        def save_challenge_record(self, data):
+            raise RuntimeError("disk full")
+
+    clock = FakeClock(datetime(2026, 3, 1, tzinfo=timezone.utc))
+    store = FailingRecords(clock)
+    with pytest.raises(RuntimeError):
+        run_challenge("apollo_tranquillity", REQUEST, USER, store, FallbackSurfaceProvider(), clock)
+    assert store.experiments == [] and store.xp == {} and store.challenge_records == []
 
 
 # ---------------------------------------------------------------------------

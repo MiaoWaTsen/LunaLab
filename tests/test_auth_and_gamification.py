@@ -273,6 +273,28 @@ def test_repeating_a_challenge_grade_earns_no_xp(client):
     assert "Beat it" in second["evaluation"]["xp_note"]
 
 
+def test_challenge_run_that_fails_to_record_keeps_no_xp(client, auth_db, monkeypatch):
+    """The experiment, the XP and the record are one transaction: all kept or none."""
+    reg = client.post("/api/auth/register", json={"username": "Halfway", "password": "pass1234"}).json()
+    user_id = reg["user"]["id"]
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("disk full")
+    monkeypatch.setattr("database.models.save_challenge_record", broken)
+
+    sim = {"simulation": {"impactor_diameter": 8.0, "impact_velocity": 16000.0, "impact_angle": 45.0}}
+    with pytest.raises(RuntimeError):
+        client.post("/api/challenges/apollo_tranquillity/run", json=sim,
+                    headers={"Authorization": f"Bearer {reg['token']}"})
+
+    conn = get_connection(auth_db)
+    experiments = conn.execute("SELECT COUNT(*) FROM experiments WHERE user_id = ?", (user_id,)).fetchone()[0]
+    records = conn.execute("SELECT COUNT(*) FROM challenge_records WHERE user_id = ?", (user_id,)).fetchone()[0]
+    xp = conn.execute("SELECT xp FROM users WHERE id = ?", (user_id,)).fetchone()[0]
+    conn.close()
+    assert (experiments, records, xp) == (0, 0, 0)
+
+
 def test_beating_previous_grade_earns_the_difference(client):
     h = _auth(client, "Improver")
     bad = {"simulation": {"impactor_diameter": 50.0, "impact_velocity": 16000.0, "impact_angle": 45.0}}

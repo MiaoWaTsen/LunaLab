@@ -14,7 +14,7 @@ in-memory fakes the same way.
 """
 
 from datetime import datetime, timezone
-from typing import Callable, Optional, Protocol
+from typing import Callable, ContextManager, Optional, Protocol
 
 # Job states.  The use case decides what they mean; the queue only stores them.
 QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED = "queued", "running", "succeeded", "failed", "cancelled"
@@ -53,7 +53,14 @@ class JobQueue(Protocol):
 
 
 class ExperimentStore(Protocol):
-    """Where experiments and research XP are kept (database.models.SqlExperimentStore)."""
+    """Where experiments, XP and challenge records are kept (database.models.SqlExperimentStore)."""
+
+    def transaction(self) -> ContextManager["ExperimentStore"]:
+        """A store whose writes are all kept, or all undone if the block raises.
+
+        A use case that writes more than once (a challenge run) does its writes
+        through it, so a failure halfway leaves nothing behind.
+        """
 
     def save_experiment(self, data: dict) -> int:
         """Store an experiment; returns its id."""
@@ -66,3 +73,12 @@ class ExperimentStore(Protocol):
 
     def add_user_xp(self, user_id: int, xp_gain: int) -> dict:
         """Award XP; returns the user's new xp, level and rank."""
+
+    def get_user(self, user_id: int) -> Optional[dict]:
+        """The user's public profile (id, username, xp, level, rank), or None."""
+
+    def get_best_challenge_grade(self, user_id: int, challenge_id: str) -> Optional[str]:
+        """The best grade (S > A > B > C) the user has reached on a challenge, or None."""
+
+    def save_challenge_record(self, data: dict) -> int:
+        """Store one challenge attempt; returns its id."""

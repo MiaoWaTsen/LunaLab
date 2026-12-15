@@ -13,6 +13,7 @@ Backend selection:
 """
 
 import sqlite3
+from contextlib import contextmanager
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -184,6 +185,23 @@ def get_connection(db_path: Optional[str] = None):
     return conn
 
 
+def _finish(conn, own: bool) -> None:
+    """End a write: commit and close a connection the function opened itself.
+
+    A connection passed in belongs to a transaction (SqlExperimentStore.transaction),
+    which commits or rolls back all its writes together.
+    """
+    if own:
+        conn.commit()
+        conn.close()
+
+
+def _release(conn, own: bool) -> None:
+    """End a read: close a connection the function opened itself."""
+    if own:
+        conn.close()
+
+
 def init_db(db_path: Optional[str] = None) -> None:
     """Bring the schema up to date (see database/migrations.py)."""
     conn = get_connection(db_path)
@@ -197,7 +215,7 @@ def init_db(db_path: Optional[str] = None) -> None:
 # CRUD operations
 # ---------------------------------------------------------------------------
 
-def save_experiment(data: dict, db_path: Optional[str] = None) -> int:
+def save_experiment(data: dict, db_path: Optional[str] = None, conn=None) -> int:
     """
     Insert a new experiment record.
 
@@ -212,7 +230,9 @@ def save_experiment(data: dict, db_path: Optional[str] = None) -> int:
     int
         The newly created experiment ID.
     """
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     created_at = data.get("created_at", datetime.now(timezone.utc).isoformat())
     cursor = conn.execute(
         """
@@ -250,19 +270,20 @@ def save_experiment(data: dict, db_path: Optional[str] = None) -> int:
             data.get("user_id"),
         ),
     )
-    conn.commit()
     experiment_id = cursor.lastrowid
-    conn.close()
+    _finish(conn, own)
     return experiment_id
 
 
-def get_experiment(experiment_id: int, db_path: Optional[str] = None) -> Optional[dict]:
+def get_experiment(experiment_id: int, db_path: Optional[str] = None, conn=None) -> Optional[dict]:
     """Retrieve a single experiment by ID."""
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     row = conn.execute(
         "SELECT * FROM experiments WHERE id = ?", (experiment_id,)
     ).fetchone()
-    conn.close()
+    _release(conn, own)
     if row is None:
         return None
     return dict(row)
@@ -356,11 +377,13 @@ def authenticate_user(username: str, password: str, db_path: Optional[str] = Non
     return None
 
 
-def get_user_by_id(user_id: int, db_path: Optional[str] = None) -> Optional[dict]:
+def get_user_by_id(user_id: int, db_path: Optional[str] = None, conn=None) -> Optional[dict]:
     """Retrieve user by ID without sensitive hash fields."""
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     row = conn.execute("SELECT id, username, created_at, xp, level, rank_title FROM users WHERE id = ?", (user_id,)).fetchone()
-    conn.close()
+    _release(conn, own)
     if not row:
         return None
     return dict(row)
@@ -438,12 +461,14 @@ def delete_session(token: str, db_path: Optional[str] = None) -> bool:
     return deleted
 
 
-def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None) -> dict:
+def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None, conn=None) -> dict:
     """Award XP, update level and military/scientific rank title."""
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     row = conn.execute("SELECT xp, level FROM users WHERE id = ?", (user_id,)).fetchone()
     if not row:
-        conn.close()
+        _release(conn, own)
         raise ValueError("User not found.")
 
     new_xp = max(0, row["xp"] + xp_gain)
@@ -456,8 +481,7 @@ def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None) -> di
         "UPDATE users SET xp = ?, level = ?, rank_title = ? WHERE id = ?",
         (new_xp, new_level, new_rank, user_id),
     )
-    conn.commit()
-    conn.close()
+    _finish(conn, own)
     return {"user_id": user_id, "xp": new_xp, "level": new_level, "rank_title": new_rank, "xp_gain": xp_gain}
 
 
@@ -465,10 +489,12 @@ def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None) -> di
 # Challenge Records
 # ---------------------------------------------------------------------------
 
-def save_challenge_record(data: dict, db_path: Optional[str] = None) -> int:
+def save_challenge_record(data: dict, db_path: Optional[str] = None, conn=None) -> int:
     """Store completed scientific challenge score & grade."""
     created_at = data.get("created_at", datetime.now(timezone.utc).isoformat())
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     cursor = conn.execute(
         """
         INSERT INTO challenge_records (
@@ -486,31 +512,34 @@ def save_challenge_record(data: dict, db_path: Optional[str] = None) -> int:
             created_at,
         ),
     )
-    conn.commit()
     rec_id = cursor.lastrowid
-    conn.close()
+    _finish(conn, own)
     return rec_id
 
 
-def count_user_experiments_since(user_id: int, since_iso: str, db_path: Optional[str] = None) -> int:
+def count_user_experiments_since(user_id: int, since_iso: str, db_path: Optional[str] = None, conn=None) -> int:
     """Number of experiments a user created at or after an ISO-8601 UTC timestamp."""
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     (count,) = conn.execute(
         "SELECT COUNT(*) FROM experiments WHERE user_id = ? AND created_at >= ?",
         (user_id, since_iso),
     ).fetchone()
-    conn.close()
+    _release(conn, own)
     return count
 
 
-def get_best_challenge_grade(user_id: int, challenge_id: str, db_path: Optional[str] = None) -> Optional[str]:
+def get_best_challenge_grade(user_id: int, challenge_id: str, db_path: Optional[str] = None, conn=None) -> Optional[str]:
     """Best grade (S > A > B > C) a user has reached on a challenge, or None."""
-    conn = get_connection(db_path)
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     rows = conn.execute(
         "SELECT DISTINCT grade FROM challenge_records WHERE user_id = ? AND challenge_id = ?",
         (user_id, challenge_id),
     ).fetchall()
-    conn.close()
+    _release(conn, own)
     grades = {r["grade"] for r in rows}
     for grade in ("S", "A", "B", "C"):
         if grade in grades:
@@ -545,19 +574,48 @@ def get_user_challenge_records(user_id: Optional[int] = None, limit: int = 20, d
 # ---------------------------------------------------------------------------
 
 class SqlExperimentStore:
-    """The experiment and XP functions above, bound to one database."""
+    """The experiment, XP and challenge functions above, bound to one database.
 
-    def __init__(self, db_path: Optional[str] = None):
+    Each call commits on its own, except inside transaction(): there every call
+    shares one connection, and the writes are kept or undone together.
+    """
+
+    def __init__(self, db_path: Optional[str] = None, conn=None):
         self._db_path = db_path
+        self._conn = conn
+
+    @contextmanager
+    def transaction(self):
+        if self._conn is not None:   # already inside one: join it
+            yield self
+            return
+        conn = get_connection(self._db_path)
+        try:
+            yield SqlExperimentStore(self._db_path, conn)
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def save_experiment(self, data: dict) -> int:
-        return save_experiment(data, self._db_path)
+        return save_experiment(data, self._db_path, conn=self._conn)
 
     def get_experiment(self, experiment_id: int) -> Optional[dict]:
-        return get_experiment(experiment_id, self._db_path)
+        return get_experiment(experiment_id, self._db_path, conn=self._conn)
 
     def count_user_experiments_since(self, user_id: int, since_iso: str) -> int:
-        return count_user_experiments_since(user_id, since_iso, self._db_path)
+        return count_user_experiments_since(user_id, since_iso, self._db_path, conn=self._conn)
 
     def add_user_xp(self, user_id: int, xp_gain: int) -> dict:
-        return add_user_xp(user_id, xp_gain, self._db_path)
+        return add_user_xp(user_id, xp_gain, self._db_path, conn=self._conn)
+
+    def get_user(self, user_id: int) -> Optional[dict]:
+        return get_user_by_id(user_id, self._db_path, conn=self._conn)
+
+    def get_best_challenge_grade(self, user_id: int, challenge_id: str) -> Optional[str]:
+        return get_best_challenge_grade(user_id, challenge_id, self._db_path, conn=self._conn)
+
+    def save_challenge_record(self, data: dict) -> int:
+        return save_challenge_record(data, self._db_path, conn=self._conn)
