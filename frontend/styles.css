@@ -269,6 +269,131 @@ main.container {
     background: #ffffff;
 }
 
+/* --- Navbar groups and the user badge: dropdowns (app.js) -------------
+   Impact and Reverse each open a menu of their pages, and the user badge
+   opens History and Logout.  The menu fades and slides down, its items
+   following a beat apart; it closes a little faster than it opens. */
+.navbar__links { align-items: stretch; }
+.navbar__group { position: relative; }
+.navbar__links .navbar__group-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 60px;
+    padding: 6px 16px;
+    background: none;
+    border: 0;
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--transition-fast), background var(--transition-fast);
+}
+.navbar__links .navbar__group-btn:hover,
+.navbar__links .navbar__group.is-open > .navbar__group-btn { background: rgba(255, 255, 255, 0.1); }
+/* The group holding the current page: Massively's white tab */
+.navbar__links .navbar__group-btn--active,
+.navbar__links .navbar__group.is-open > .navbar__group-btn--active,
+.navbar__links .navbar__group-btn--active:hover {
+    color: var(--ground-deep);
+    background: #ffffff;
+}
+.navbar__links .navbar__group-btn::after,
+.navbar__chevron {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.navbar__group.is-open > .navbar__group-btn::after,
+.navbar__group.is-open .navbar__chevron { transform: translateY(1px) rotate(225deg); }
+
+.navbar__menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 10;
+    min-width: 13rem;
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+    background: var(--ground-deep);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+        opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 150ms;
+}
+.navbar__menu--end { left: auto; right: 0; }
+.navbar__group.is-open > .navbar__menu,
+.navbar:not(.navbar--js) .navbar__group:is(:hover, :focus-within) > .navbar__menu {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s;
+}
+.navbar__menu > li {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.navbar__group.is-open > .navbar__menu > li,
+.navbar:not(.navbar--js) .navbar__group:is(:hover, :focus-within) > .navbar__menu > li {
+    opacity: 1;
+    transform: none;
+    transition-duration: 240ms;
+}
+.navbar__group.is-open > .navbar__menu > li:nth-child(2) { transition-delay: 30ms; }
+.navbar__group.is-open > .navbar__menu > li:nth-child(3) { transition-delay: 60ms; }
+.navbar__group.is-open > .navbar__menu > li:nth-child(4) { transition-delay: 90ms; }
+.navbar__group.is-open > .navbar__menu > li:nth-child(5) { transition-delay: 120ms; }
+.navbar__menu .navbar__link {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 11px 20px;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.navbar__menu .navbar__link--active { background: #ffffff; }
+
+/* The user badge is the button for its menu; the menu hangs from the
+   navbar's lower edge, like the groups' */
+.navbar__group--user {
+    display: flex;
+    align-items: center;
+    height: 60px;
+}
+.navbar__group--user > .user-badge {
+    font: inherit;
+    font-size: 0.82rem;
+    color: inherit;
+    padding-right: 12px;
+    cursor: pointer;
+    transition: box-shadow var(--transition-fast);
+}
+.navbar__group--user > .user-badge .navbar__chevron { color: var(--text-muted); }
+.navbar__group--user > .user-badge:hover,
+.navbar__group--user.is-open > .user-badge { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.navbar__group--user > .navbar__group-btn--active { box-shadow: 0 0 0 2px #ffffff; }
+
 /* --- Page Header ---------------------------------------------------- */
 .page-header {
     padding: var(--space-2xl) 0 var(--space-xl);
@@ -1279,7 +1404,7 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
 .navbar--open .navbar__toggle-bars::before { transform: translateY(5px) rotate(45deg); }
 .navbar--open .navbar__toggle-bars::after  { transform: translateY(-5px) rotate(-45deg); }
 
-@media (max-width: 1200px) {
+@media (max-width: 860px) {
     .navbar--js .navbar__inner {
         flex-wrap: nowrap;
         height: 56px;
@@ -1315,6 +1440,31 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
         padding: 12px 14px;
         font-size: 0.85rem;
     }
+    /* In the Menu panel each group is a small heading over its links */
+    .navbar--js .navbar__links .navbar__group-btn {
+        height: auto;
+        padding: 14px 14px 4px;
+        color: rgba(255, 255, 255, 0.6);
+        background: none;
+        font-size: 0.7rem;
+        cursor: default;
+        pointer-events: none;
+    }
+    .navbar--js .navbar__links .navbar__group-btn::after { display: none; }
+    .navbar--js .navbar__links .navbar__menu,
+    .navbar--js .navbar__links .navbar__menu > li {
+        position: static;
+        min-width: 0;
+        padding: 0;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        background: none;
+        box-shadow: none;
+        transition: none;
+    }
+    .navbar--js .navbar__links .navbar__menu .navbar__link--active { background: #ffffff; }
+    .navbar__group--user { height: 56px; }
 }
 /* On a phone the menu button names the current page: give it the room */
 @media (max-width: 480px) {
@@ -1377,9 +1527,8 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
 }
 /* Some languages need a third more room for the same links: before giving
    up on the full navbar, tighten it */
-@media (min-width: 1201px) and (max-width: 1400px) {
+@media (min-width: 861px) and (max-width: 1100px) {
     .navbar__inner { gap: var(--space-md); }
-    .navbar__link { padding: 6px 8px; }
     .navbar__inner .lang-select__menu { max-width: 5.2em; }
     .user-badge__name { max-width: 9ch; }
 }

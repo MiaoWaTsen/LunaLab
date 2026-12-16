@@ -532,14 +532,23 @@ function updateNavUser() {
     if (!container) return;
 
     if (user) {
+        // The badge opens a menu, like the navbar's groups: the user's own
+        // pages (History, and Compare under it) and Logout
+        const here = window.location.pathname;
+        const onHistory = here === '/history' || here === '/compare';
         container.innerHTML = `
-            <div class="user-badge" title="${escapeHtml(user.rank_title)}">
-                <span class="user-badge__name" translate="no">${escapeHtml(user.username)}</span>
-                <span class="user-badge__rank">Lv.${user.level}</span>
-                <span class="user-badge__xp">${user.xp} XP</span>
-                <button type="button" class="btn btn--ghost btn--sm" onclick="logoutCommander()" title="Logout" style="padding: 2px 6px; font-size: 0.75rem; color: var(--text-muted);">
-                    ✕
+            <div class="navbar__group navbar__group--user">
+                <button type="button" class="user-badge navbar__group-btn${onHistory ? ' navbar__group-btn--active' : ''}"
+                        aria-expanded="false" aria-controls="nav-user" title="${escapeHtml(user.rank_title)}">
+                    <span class="user-badge__name" translate="no">${escapeHtml(user.username)}</span>
+                    <span class="user-badge__rank">Lv.${user.level}</span>
+                    <span class="user-badge__xp">${user.xp} XP</span>
+                    <span class="navbar__chevron" aria-hidden="true"></span>
                 </button>
+                <ul class="navbar__menu navbar__menu--end" id="nav-user">
+                    <li><a href="/history" class="navbar__link${onHistory ? ' navbar__link--active' : ''}"${onHistory ? ' aria-current="page"' : ''}>History</a></li>
+                    <li><button type="button" class="navbar__link" onclick="logoutCommander()">Logout</button></li>
+                </ul>
             </div>
         `;
     } else {
@@ -549,6 +558,8 @@ function updateNavUser() {
             </button>
         `;
     }
+    // The phone Menu button names the current page, which may be in here
+    document.dispatchEvent(new CustomEvent('lunalab:navuser'));
 }
 
 // On narrow screens the links collapse into a menu under a button that names
@@ -571,10 +582,12 @@ function setupNavMenu() {
     toggle.innerHTML = '<span class="navbar__toggle-bars" aria-hidden="true"></span>'
         + '<span class="navbar__toggle-label" translate="no"></span>';
     const label = toggle.querySelector('.navbar__toggle-label');
+    // The current page may also be in the user menu (History)
     const syncLabel = () => {
-        label.textContent = links.querySelector('.navbar__link--active')?.textContent.trim() || 'Menu';
+        label.textContent = nav.querySelector('.navbar__link--active')?.textContent.trim() || 'Menu';
     };
     syncLabel();
+    document.addEventListener('lunalab:navuser', syncLabel);
     document.addEventListener('lunalab:languagechange', syncLabel);
     window.LunaI18n?.ready.then(syncLabel);
     links.before(toggle);
@@ -596,9 +609,96 @@ function setupNavMenu() {
     });
 }
 
+// The navbar's groups (Impact, Reverse) and the user badge open a menu: on
+// hover with a mouse, on a tap, and on keyboard focus.  On a phone the two
+// groups sit inside the Menu panel as plain headed lists instead; the user
+// badge stays a dropdown everywhere.
+const NAV_PANEL_QUERY = window.matchMedia('(max-width: 860px)');
+const NAV_CLOSE_DELAY = 220;     // ms: room to cross from the label to its menu
+
+function setupNavDropdowns() {
+    const nav = document.querySelector('.navbar');
+    if (!nav) return;
+    let closeTimer = null;
+    let quietFocus = false;      // focus handed back by Escape: do not reopen
+
+    const groups = () => nav.querySelectorAll('.navbar__group');
+    // In the phone panel the groups are lists, not dropdowns
+    const isDropdown = group => !(NAV_PANEL_QUERY.matches && nav.classList.contains('navbar--js')
+                                  && group.closest('.navbar__links'));
+    const setOpen = (group, open) => {
+        group.classList.toggle('is-open', open);
+        group.querySelector('.navbar__group-btn')?.setAttribute('aria-expanded', String(open));
+        if (!open) delete group.dataset.openedBy;
+    };
+    const closeOthers = keep => groups().forEach(g => { if (g !== keep) setOpen(g, false); });
+    const open = (group, by) => {
+        clearTimeout(closeTimer);
+        closeOthers(group);
+        if (!group.classList.contains('is-open')) group.dataset.openedBy = by;
+        setOpen(group, true);
+    };
+
+    nav.addEventListener('pointerover', e => {
+        if (e.pointerType !== 'mouse') return;
+        const group = e.target.closest('.navbar__group');
+        if (group && isDropdown(group)) open(group, 'hover');
+        else if (group) clearTimeout(closeTimer);
+    });
+    nav.addEventListener('pointerout', e => {
+        if (e.pointerType !== 'mouse') return;
+        const group = e.target.closest('.navbar__group');
+        if (!group || group.contains(e.relatedTarget) || !isDropdown(group)) return;
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => setOpen(group, false), NAV_CLOSE_DELAY);
+    });
+    nav.addEventListener('click', e => {
+        const button = e.target.closest('.navbar__group-btn');
+        if (!button) return;
+        const group = button.closest('.navbar__group');
+        if (!isDropdown(group)) return;
+        if (!group.classList.contains('is-open')) { open(group, 'click'); return; }
+        // Opened by the mouse passing over it: a click there means "yes, this
+        // one", not "close it".  From the keyboard: step into the menu
+        if (group.dataset.openedBy === 'hover') return;
+        if (e.detail === 0 && group.dataset.openedBy === 'focus') {
+            group.querySelector('.navbar__menu a, .navbar__menu button')?.focus();
+            return;
+        }
+        setOpen(group, false);
+    });
+    nav.addEventListener('focusin', e => {
+        const group = e.target.closest('.navbar__group');
+        if (quietFocus) return;
+        if (group && isDropdown(group) && e.target.matches('.navbar__group-btn') && e.target.matches(':focus-visible')) {
+            open(group, 'focus');
+        }
+    });
+    nav.addEventListener('focusout', e => {
+        const group = e.target.closest('.navbar__group');
+        if (group && !group.contains(e.relatedTarget)) setOpen(group, false);
+    });
+    document.addEventListener('click', e => {
+        if (!e.target.closest?.('.navbar__group')) groups().forEach(g => setOpen(g, false));
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const group = nav.querySelector('.navbar__group.is-open');
+        if (!group) return;
+        setOpen(group, false);
+        quietFocus = true;
+        group.querySelector('.navbar__group-btn')?.focus({ preventScroll: true });
+        quietFocus = false;
+        e.stopPropagation();
+    }, true);
+    // Leaving the phone layout with a group open (rotating a tablet)
+    NAV_PANEL_QUERY.addEventListener?.('change', () => groups().forEach(g => setOpen(g, false)));
+}
+
 // Check and sync user status on load
 document.addEventListener('DOMContentLoaded', async () => {
     setupNavMenu();
+    setupNavDropdowns();
 
     // Inject nav slot if not already present in .navbar__inner
     const navInner = document.querySelector('.navbar__inner');

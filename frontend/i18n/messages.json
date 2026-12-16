@@ -1,6 +1,8 @@
 {
 "languages": ["en", "zh-TW"],
 "messages": {
+"Impact": [null, "撞擊"],
+"Reverse": [null, "反推"],
 "3D Moon": [null, "3D 月球"],
 "Experiment": [null, "實驗"],
 "Challenges": [null, "挑戰"],

@@ -519,6 +519,48 @@ def test_lobby_and_login_hold_still_for_reduced_motion(browser, server):
         ctx.close()
 
 
+def test_navbar_groups_open_on_hover_and_from_the_keyboard(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/")
+    goto(page, f"{base}/batch")
+    impact = page.locator("[aria-controls='nav-impact']")
+    reverse = page.locator("[aria-controls='nav-reverse']")
+    impact.wait_for()
+    # The group holding the current page is marked
+    assert "navbar__group-btn--active" in reverse.get_attribute("class")
+    assert not page.locator("#nav-impact").is_visible()
+
+    # Hover opens; moving to the other group swaps; leaving closes
+    impact.hover()
+    page.wait_for_selector("#nav-impact a[href='/moon']", state="visible")
+    reverse.hover()
+    page.wait_for_selector("[aria-controls='nav-impact'][aria-expanded='false']")
+    page.locator("#nav-reverse a[href='/inference']").hover()        # across to the menu: stays open
+    assert reverse.get_attribute("aria-expanded") == "true"
+    page.mouse.move(640, 700)
+    page.wait_for_selector("#nav-reverse", state="hidden")
+
+    # The user badge opens History and Logout
+    page.locator(".user-badge").hover()
+    page.click("#nav-user a[href='/history']")
+    wait_url(page, f"{base}/history")
+    page.wait_for_selector(".user-badge.navbar__group-btn--active")
+
+    # Keyboard: Tab onto a group opens it, Enter steps in, Escape closes
+    page.mouse.move(640, 700)
+    page.focus(".navbar__brand")
+    page.keyboard.press("Tab")
+    page.wait_for_selector("[aria-controls='nav-impact'][aria-expanded='true']")
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.getAttribute('href')") == "/moon"
+    page.keyboard.press("Escape")
+    page.wait_for_selector("[aria-controls='nav-impact'][aria-expanded='false']")
+    assert page.evaluate("document.activeElement.getAttribute('aria-controls')") == "nav-impact"
+    assert errors == []
+
+
 def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
     base = server["base"]
     ctx = browser.new_context(viewport={"width": 390, "height": 780})
@@ -540,11 +582,18 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
         page.keyboard.press("Escape")
         page.wait_for_selector(".navbar__toggle[aria-expanded='false']")
 
+        # The panel lists both groups' pages under small headings
         toggle.click()
-        page.click(".navbar__link:has-text('History')")
-        wait_url(page, f"{base}/history")
+        page.click(".navbar__links .navbar__link:has-text('Batch')")
+        wait_url(page, f"{base}/batch")
         page.locator(".navbar__toggle").wait_for()
-        assert page.locator(".navbar__toggle").text_content().strip() == "History"
+        assert page.locator(".navbar__toggle").text_content().strip() == "Batch"
+
+        # History is in the user menu, which opens on a tap
+        page.click(".user-badge")
+        page.click("#nav-user a[href='/history']")
+        wait_url(page, f"{base}/history")
+        page.wait_for_function("document.querySelector('.navbar__toggle').textContent.trim() === 'History'")
 
         # No page scrolls sideways on a phone
         for path in ("/", "/experiment", "/challenge", "/batch", "/history", "/surface-age"):
