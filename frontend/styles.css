@@ -417,6 +417,30 @@ main.container {
     max-width: 640px;
 }
 
+/* Page titles drop in letter by letter (titles.js).  Hidden until split;
+   the head script only sets the pending class when motion is allowed. */
+.title-drop-pending .page-header__title,
+.title-drop-pending .page-header__subtitle { visibility: hidden; }
+
+.title-drop__word { display: inline-block; white-space: nowrap; }
+.title-drop__char {
+    display: inline-block;
+    animation: titleDrop 0.56s linear both;
+}
+@keyframes titleDrop {
+    0%   { opacity: 0; transform: translateY(-0.9em) rotate(var(--tilt, 0deg));
+           animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+    55%  { opacity: 1; transform: translateY(0.08em) rotate(0deg);
+           animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    75%  { transform: translateY(-0.04em); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    100% { opacity: 1; transform: none; }
+}
+.title-drop-sub { animation: titleSubIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes titleSubIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
 /* An intro on the ground above the panel, as on Massively's front page:
    white, centred, heavier than a page header.  The home page uses one. */
 .intro {

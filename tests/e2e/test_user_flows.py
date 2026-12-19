@@ -500,7 +500,7 @@ def test_lobby_writes_its_headline_and_sketches_its_drawings(page, server):
     assert errors == []
 
 
-def test_lobby_and_login_hold_still_for_reduced_motion(browser, server):
+def test_lobby_login_and_titles_hold_still_for_reduced_motion(browser, server):
     base = server["base"]
     ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
     ctx.route(EXTERNAL_CDN, _offline_cdn)
@@ -515,8 +515,41 @@ def test_lobby_and_login_hold_still_for_reduced_motion(browser, server):
         # The drawings stay plain images
         assert page.locator(".chapter__drawing img").count() > 0
         assert page.locator(".chapter__drawing svg").count() == 0
+        # Page titles stay whole
+        goto(page, f"{base}/inference")
+        page.wait_for_load_state("load")
+        assert page.locator(".page-header__title .title-drop__char").count() == 0
+        assert page.evaluate("getComputedStyle(document.querySelector('.page-header__title')).visibility") == "visible"
     finally:
         ctx.close()
+
+
+def test_page_titles_drop_in_letter_by_letter_and_come_back_whole(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/")
+    goto(page, f"{base}/equilibrium")
+    title = page.locator(".page-header__title")
+    # In pieces while it falls, and the translator is told to leave it alone
+    page.wait_for_selector(".page-header__title .title-drop__char", state="attached", timeout=5000)
+    assert title.get_attribute("translate") == "no"
+    assert title.get_attribute("aria-label") == "Crater Equilibrium"
+    # Then the plain text again, still translatable
+    page.wait_for_function(
+        "!document.querySelector('.page-header__title .title-drop__char')", timeout=5000)
+    assert title.inner_text().strip().lower() == "crater equilibrium"
+    assert title.get_attribute("translate") is None
+    assert page.evaluate("document.documentElement.classList.contains('title-drop-pending')") is False
+
+    # A page script rewriting the title mid-drop wins
+    goto(page, f"{base}/history")
+    page.wait_for_selector(".page-header__title .title-drop__char", state="attached", timeout=5000)
+    page.evaluate("document.querySelector('.page-header__title').textContent = 'Rewritten'")
+    page.wait_for_timeout(1500)
+    assert title.inner_text().strip().lower() == "rewritten"
+    assert title.get_attribute("translate") is None
+    assert errors == []
 
 
 def test_navbar_groups_open_on_hover_and_from_the_keyboard(page, server):

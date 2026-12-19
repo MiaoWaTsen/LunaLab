@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LunaLab — Select Impact Location</title>
-    <link rel="stylesheet" href="/static/styles.css?v=18">
+    <link rel="stylesheet" href="/static/styles.css?v=19">
     <script type="importmap">
     {
       "imports": {
@@ -76,6 +76,13 @@
             color: var(--text-primary);
         }
     </style>
+    <script>
+        /* Page title drops in letter by letter (titles.js); hidden until then */
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('title-drop-pending');
+            setTimeout(function () { document.documentElement.classList.remove('title-drop-pending'); }, 3000);
+        }
+    </script>
 </head>
 <body>
 <div class="app-wrapper">
@@ -193,6 +200,7 @@
 </div>
 <script src="/static/i18n.js?v=7"></script>
 <script src="/static/app.js?v=13"></script>
+<script src="/static/titles.js?v=1"></script>
 <script type="module" src="/static/moon.js?v=9"></script>
 </body>
 </html>
