@@ -350,6 +350,22 @@ class TestAccessControl:
         }, db_path=_temp_db.name)
         assert client.get(f"/api/experiments/{legacy_id}").status_code == 200
 
+    def test_legacy_unowned_experiments_cannot_be_deleted(self, client):
+        # Everyone may read them, but they belong to no one: a newly registered
+        # account could otherwise wipe them all.  403, not 404: the caller can
+        # already see the experiment, so there is nothing to hide.
+        from database.models import save_experiment
+        legacy_id = save_experiment({
+            "impactor_diameter": 1, "impact_velocity": 1, "impact_angle": 45,
+            "impactor_density": 3000, "target_density": 2550, "surface_gravity": 1.62,
+            "crater_diameter": 10, "crater_depth": 2, "rim_height": 0.4, "ejecta_volume": 1,
+            "transient_crater_diameter": 8, "energy_joules": 1, "model_name": "legacy",
+        }, db_path=_temp_db.name)
+        with TestClient(app) as other:
+            login_as(other, "legacy-deleter")
+            assert other.delete(f"/api/experiments/{legacy_id}").status_code == 403
+        assert client.get(f"/api/experiments/{legacy_id}").status_code == 200
+
 
 class TestInputLimits:
     @pytest.mark.parametrize("field,value", [

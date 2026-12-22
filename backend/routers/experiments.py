@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.deps import get_experiment_store, get_surface_provider, require_user
 from backend.ports import ExperimentStore
 from backend.schemas import CompareRequest, ElevationField, SimulationRequest, SimulationResponse
-from backend.services import SimulationInput, can_access, get_owned_experiment, simulate_and_save, with_crater_type
+from backend.services import (SimulationInput, can_access, can_modify, get_owned_experiment, simulate_and_save,
+                              with_crater_type)
 from database.models import delete_experiment, get_all_experiments, get_experiments_by_ids
 from simulation.crater_model import generate_crater_profile
 from terrain.asymmetric_crater import generate_asymmetric_elevation_field
@@ -119,8 +120,11 @@ def compare_experiments(req: CompareRequest, user: dict = Depends(require_user))
 def remove_experiment(experiment_id: int, user: dict = Depends(require_user),
                       store: ExperimentStore = Depends(get_experiment_store)):
     """Delete one of the caller's experiments."""
-    get_owned_experiment(experiment_id, user, store)
-    deleted = delete_experiment(experiment_id)
+    exp = get_owned_experiment(experiment_id, user, store)
+    if not can_modify(exp, user):
+        # A legacy experiment: the caller can see it, so 403 hides nothing
+        raise HTTPException(status_code=403, detail="Only the experiment's owner can delete it.")
+    deleted = delete_experiment(experiment_id, user["id"])
     if not deleted:
         raise HTTPException(status_code=404, detail="Experiment not found.")
     return {"detail": "Experiment deleted."}

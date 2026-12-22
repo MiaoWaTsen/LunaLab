@@ -72,6 +72,11 @@ def can_access(exp: dict, user: dict) -> bool:
     return exp.get("user_id") is None or exp["user_id"] == user["id"]
 
 
+def can_modify(exp: dict, user: dict) -> bool:
+    """Only owners change or delete; legacy rows are readable by all but belong to no one."""
+    return exp.get("user_id") is not None and exp["user_id"] == user["id"]
+
+
 def get_owned_experiment(experiment_id: int, user: dict, store: ExperimentStore) -> dict:
     exp = store.get_experiment(experiment_id)
     if exp is None or not can_access(exp, user):

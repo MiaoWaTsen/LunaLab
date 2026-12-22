@@ -125,9 +125,19 @@ class TestGetByIds:
 
 class TestDeleteExperiment:
     def test_delete_existing(self, db_path):
-        eid = save_experiment(_sample_experiment_data(), db_path)
-        assert delete_experiment(eid, db_path) is True
+        eid = save_experiment(_sample_experiment_data(user_id=7), db_path)
+        assert delete_experiment(eid, 7, db_path) is True
         assert get_experiment(eid, db_path) is None
 
     def test_delete_nonexistent(self, db_path):
-        assert delete_experiment(9999, db_path) is False
+        assert delete_experiment(9999, 7, db_path) is False
+
+    def test_delete_keeps_other_owners_experiments(self, db_path):
+        eid = save_experiment(_sample_experiment_data(user_id=7), db_path)
+        assert delete_experiment(eid, 8, db_path) is False
+        assert get_experiment(eid, db_path) is not None
+
+    def test_delete_keeps_legacy_experiments(self, db_path):
+        eid = save_experiment(_sample_experiment_data(), db_path)   # user_id NULL
+        assert delete_experiment(eid, 7, db_path) is False
+        assert get_experiment(eid, db_path) is not None

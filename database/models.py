@@ -314,11 +314,16 @@ def get_experiments_by_ids(
     return [dict(r) for r in rows]
 
 
-def delete_experiment(experiment_id: int, db_path: Optional[str] = None) -> bool:
-    """Delete an experiment. Returns True if a row was deleted."""
+def delete_experiment(experiment_id: int, owner_id: int, db_path: Optional[str] = None) -> bool:
+    """Delete one of owner_id's experiments. Returns True if a row was deleted.
+
+    The owner is part of the WHERE clause, not only checked by the caller: if
+    a permission check above is ever wrong, this still deletes nothing that
+    belongs to someone else (and never a legacy row, whose user_id is NULL).
+    """
     conn = get_connection(db_path)
     cursor = conn.execute(
-        "DELETE FROM experiments WHERE id = ?", (experiment_id,)
+        "DELETE FROM experiments WHERE id = ? AND user_id = ?", (experiment_id, owner_id)
     )
     conn.commit()
     deleted = cursor.rowcount > 0
