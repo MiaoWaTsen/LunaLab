@@ -3,7 +3,9 @@
  *
  * Every page but the lobby has one `.page-header__title`.  A head script
  * adds `title-drop-pending` to <html> (only when motion is allowed) so the
- * title stays hidden until it is split; this script removes it.
+ * title, and the content below it, stay hidden until the title is split;
+ * this script removes it.  The content then follows the title in, so the
+ * page reads top to bottom: title, subtitle, content.
  *
  * i18n: the split waits for the translation, and the title carries
  * translate="no" while it is in pieces so the translator leaves the single
@@ -15,9 +17,11 @@
     const root = document.documentElement;
     const reveal = () => root.classList.remove('title-drop-pending');
 
-    const DROP_MS = 560;      // one letter's fall and settle
-    const STAGGER_MS = 38;    // between letters, for short titles
-    const SPREAD_MS = 700;    // the last letter starts no later than this
+    const DROP_MS = 440;      // one letter's fall and settle
+    const STAGGER_MS = 24;    // between letters, for short titles
+    const SPREAD_MS = 260;    // the last letter starts no later than this
+    const FOLLOW_MS = 200;    // the content below starts this long after the title
+    const FOLLOW_PLAY_MS = 500; // its fade, as in styles.css (.title-drop-follow)
     const CJK = /[　-鿿＀-￯]/;
 
     function split(title, text) {
@@ -46,16 +50,50 @@
         return { frag, total: Math.round((index - 1) * step) + DROP_MS };
     }
 
+    /** What comes after the header: its later siblings, or the <main> after an intro. */
+    function followers(title) {
+        const header = title.closest('.page-header');
+        if (!header) return [];
+        const after = [];
+        for (let el = header.nextElementSibling; el; el = el.nextElementSibling) {
+            if (el.tagName !== 'SCRIPT') after.push(el);
+            if (header.classList.contains('intro')) break;   // just the <main> that follows
+        }
+        return after;
+    }
+
+    function follow(title) {
+        for (const el of followers(title)) {
+            el.style.animationDelay = `${FOLLOW_MS}ms`;
+            el.classList.add('title-drop-follow');
+        }
+        // The class goes once it has played: a transform left on <main> would
+        // pin fixed-position dialogs inside it.  A timer, not animationend:
+        // a hidden block (display: none) never plays, so never ends
+        setTimeout(() => {
+            for (const el of document.querySelectorAll('.title-drop-follow')) {
+                el.classList.remove('title-drop-follow');
+                el.style.animationDelay = '';
+            }
+        }, FOLLOW_MS + FOLLOW_PLAY_MS + 50);
+    }
+
     async function drop() {
         const title = document.querySelector('.page-header__title');
-        if (!title || title.closest('.intro') || !root.classList.contains('title-drop-pending')) {
+        if (!title || !root.classList.contains('title-drop-pending')) {
             reveal();
             return;
         }
+        // Start almost at once: an English title only waits briefly for the
+        // web font (it falls in the fallback font otherwise); a translated
+        // one waits a little longer for its translation, which is usually
+        // cached and ready at once
         const wait = ms => new Promise(r => setTimeout(r, ms));
-        await Promise.race([
-            Promise.all([window.LunaI18n?.ready, document.fonts?.ready].filter(Boolean)),
-            wait(1500),
+        const english = !window.LunaI18n || window.LunaI18n.language === 'en';
+        const atMost = (promise, ms) => Promise.race([promise, wait(ms)]);
+        await Promise.all([
+            atMost(document.fonts?.ready, 300),
+            english ? null : atMost(window.LunaI18n.ready, 800),
         ]);
 
         const text = title.textContent.replace(/\s+/g, ' ').trim();
@@ -88,9 +126,10 @@
         title.replaceChildren(frag);
         const subtitle = document.querySelector('.page-header__subtitle');
         if (subtitle) {
-            subtitle.style.animationDelay = `${Math.round(total * 0.7)}ms`;
+            subtitle.style.animationDelay = `${Math.round(total * 0.4)}ms`;
             subtitle.classList.add('title-drop-sub');
         }
+        follow(title);
         reveal();
 
         watcher.observe(title, { childList: true, characterData: true, subtree: true });

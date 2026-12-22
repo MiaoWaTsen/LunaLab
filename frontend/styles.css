@@ -421,11 +421,16 @@ main.container {
    the head script only sets the pending class when motion is allowed. */
 .title-drop-pending .page-header__title,
 .title-drop-pending .page-header__subtitle { visibility: hidden; }
+/* The content below follows the title in; opacity, not visibility, so the
+   3D views keep their size while they wait */
+.title-drop-pending .page-header ~ :not(script),
+.title-drop-pending .page-header.intro + main { opacity: 0; }
+.title-drop-follow { animation: titleSubIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .title-drop__word { display: inline-block; white-space: nowrap; }
 .title-drop__char {
     display: inline-block;
-    animation: titleDrop 0.56s linear both;
+    animation: titleDrop 0.44s linear both;
 }
 @keyframes titleDrop {
     0%   { opacity: 0; transform: translateY(-0.9em) rotate(var(--tilt, 0deg));
