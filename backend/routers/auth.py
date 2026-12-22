@@ -17,19 +17,27 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 # Counted per address, not per account alone: otherwise anyone could lock
 # an account's owner out by guessing wrong on purpose.
 MAX_LOGIN_FAILURES = 5
+# ...and fifty from all addresses together.  This one does not depend on
+# telling addresses apart, so guessing stays bounded even if that goes wrong
+# (it did once: see client_ip).  The price: someone who sends fifty wrong
+# passwords can keep the owner out for the rest of the window.
+MAX_ACCOUNT_LOGIN_FAILURES = 50
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 
 
 def client_ip(request: Request) -> str:
     """The address the request came from.
 
-    Behind Render's proxy every request arrives from the proxy, which appends
-    the address it saw to X-Forwarded-For.  Only that last entry is trusted:
-    the ones before it are whatever the client chose to send.
+    Render puts Cloudflare in front of every service, and Cloudflare sets
+    CF-Connecting-IP to the address it saw, replacing any the client sent.
+    X-Forwarded-For is no use: Render's proxy appends its own address to
+    whatever the client sent, so the last entry is a proxy, a different one
+    from request to request.  Reading it, as this function first did, gave
+    every guess a new "address" and the limit never fired in production.
     """
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
+    connecting = request.headers.get("cf-connecting-ip")
+    if connecting:
+        return connecting.strip()
     return request.client.host if request.client else "unknown"
 
 
@@ -49,7 +57,8 @@ def login(req: LoginRequest, request: Request):
     """Authenticate commander and return session token."""
     username, ip = req.username.strip(), client_ip(request)
     since = datetime.now(timezone.utc) - LOGIN_FAILURE_WINDOW
-    if count_login_failures(username, ip, since) >= MAX_LOGIN_FAILURES:
+    if (count_login_failures(username, ip, since) >= MAX_LOGIN_FAILURES
+            or count_login_failures(username, None, since) >= MAX_ACCOUNT_LOGIN_FAILURES):
         # Refused before the password is checked: no answer, and no hashing work
         raise HTTPException(
             status_code=429,

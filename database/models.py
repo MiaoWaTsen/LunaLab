@@ -401,14 +401,20 @@ def record_login_failure(username: str, client_ip: str, now: Optional[datetime] 
     conn.close()
 
 
-def count_login_failures(username: str, client_ip: str, since: datetime,
+def count_login_failures(username: str, client_ip: Optional[str], since: datetime,
                          db_path: Optional[str] = None) -> int:
-    """Failed sign-ins for this username from this address at or after `since`."""
+    """Failed sign-ins for this username at or after `since`: from this address, or from any if None."""
     conn = get_connection(db_path)
-    (count,) = conn.execute(
-        "SELECT COUNT(*) FROM login_failures WHERE username = ? AND client_ip = ? AND failed_at >= ?",
-        (username, client_ip, since.isoformat()),
-    ).fetchone()
+    if client_ip is None:
+        (count,) = conn.execute(
+            "SELECT COUNT(*) FROM login_failures WHERE username = ? AND failed_at >= ?",
+            (username, since.isoformat()),
+        ).fetchone()
+    else:
+        (count,) = conn.execute(
+            "SELECT COUNT(*) FROM login_failures WHERE username = ? AND client_ip = ? AND failed_at >= ?",
+            (username, client_ip, since.isoformat()),
+        ).fetchone()
     conn.close()
     return count
 

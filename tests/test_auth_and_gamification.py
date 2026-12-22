@@ -330,10 +330,10 @@ def test_simulation_xp_capped_at_ten_per_day(client):
 # Guessing passwords: failed sign-ins are limited, passwords have a minimum
 # ---------------------------------------------------------------------------
 
-def _login(client, username, password, ip="203.0.113.7"):
-    # Render's proxy appends the address it saw to X-Forwarded-For
+def _login(client, username, password, ip="203.0.113.7", **headers):
+    # On Render, Cloudflare sets CF-Connecting-IP to the address it saw
     return client.post("/api/auth/login", json={"username": username, "password": password},
-                       headers={"X-Forwarded-For": ip})
+                       headers={"CF-Connecting-IP": ip, **headers})
 
 
 def test_register_needs_eight_character_password(client):
@@ -360,13 +360,25 @@ def test_other_addresses_are_not_locked_out(client):
     assert _login(client, "victim", "right-password", ip="192.0.2.50").status_code == 200
 
 
-def test_forged_forwarded_addresses_do_not_reset_the_count(client):
-    # A client can put anything in front of X-Forwarded-For; only the last
-    # entry, added by the proxy, is the address it connected from
+def test_forwarded_headers_do_not_reset_the_count(client):
+    # X-Forwarded-For on Render ends with a proxy's address, a different one
+    # from request to request, after whatever the client sent; True-Client-IP
+    # can be sent by the client too.  Neither may decide who is guessing.
     client.post("/api/auth/register", json={"username": "spoofed", "password": "right-password"})
     for i in range(5):
-        _login(client, "spoofed", f"guess{i}", ip=f"10.0.0.{i}, 198.51.100.9")
-    assert _login(client, "spoofed", "right-password", ip="10.0.0.99, 198.51.100.9").status_code == 429
+        _login(client, "spoofed", f"guess{i}", **{"X-Forwarded-For": f"10.0.0.{i}, 10.1.0.{i}",
+                                                  "True-Client-IP": f"10.2.0.{i}"})
+    assert _login(client, "spoofed", "right-password", **{"X-Forwarded-For": "10.0.0.99, 10.1.0.99",
+                                                          "True-Client-IP": "10.2.0.99"}).status_code == 429
+
+
+def test_account_blocked_after_fifty_failures_from_anywhere(client):
+    # A second limit that does not depend on telling addresses apart: if that
+    # ever goes wrong again, guessing is still bounded
+    client.post("/api/auth/register", json={"username": "spread", "password": "right-password"})
+    for i in range(50):
+        _login(client, "spread", "wrong", ip=f"198.51.100.{i}")
+    assert _login(client, "spread", "right-password", ip="192.0.2.200").status_code == 429
 
 
 def test_successful_sign_in_clears_the_failures(client):
@@ -386,3 +398,5 @@ def test_old_failures_stop_counting(auth_db):
     since = now - timedelta(minutes=15)
     assert count_login_failures("old", "198.51.100.3", since, db_path=auth_db) == 2
     assert count_login_failures("old", "198.51.100.4", since, db_path=auth_db) == 0
+    record_login_failure("old", "198.51.100.4", now, db_path=auth_db)
+    assert count_login_failures("old", None, since, db_path=auth_db) == 3
