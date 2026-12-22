@@ -66,7 +66,7 @@ class CompareRequest(BaseModel):
 class RegisterRequest(BaseModel):
     """Request body for POST /api/auth/register."""
     username: str = Field(..., min_length=2, max_length=30, description="Commander username")
-    password: str = Field(..., min_length=4, max_length=100, description="Account password")
+    password: str = Field(..., min_length=8, max_length=100, description="Account password")
 
 
 class LoginRequest(BaseModel):

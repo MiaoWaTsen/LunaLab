@@ -217,6 +217,25 @@ def _plain_rank_titles(conn, postgres: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 5 — failed sign-ins, so guessing passwords can be slowed down
+# ---------------------------------------------------------------------------
+
+_LOGIN_FAILURES_SQL = """
+CREATE TABLE login_failures (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    username    TEXT    NOT NULL,
+    client_ip   TEXT    NOT NULL,
+    failed_at   TEXT    NOT NULL
+);
+CREATE INDEX login_failures_lookup_idx ON login_failures (username, client_ip, failed_at);
+"""
+
+
+def _login_failures(conn, postgres: bool) -> None:
+    run_script(conn, _LOGIN_FAILURES_SQL, postgres)
+
+
+# ---------------------------------------------------------------------------
 # The list.  Append only.
 # ---------------------------------------------------------------------------
 
@@ -225,6 +244,7 @@ MIGRATIONS: list[Migration] = [
     Migration(2, "background jobs", _jobs),
     Migration(3, "job provenance", _job_provenance),
     Migration(4, "plain rank titles", _plain_rank_titles),
+    Migration(5, "login failures", _login_failures),
 ]
 
 

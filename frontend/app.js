@@ -430,7 +430,7 @@ function openAuthModal(initialTab = 'login') {
                     </div>
                     <div class="form-group" style="margin-bottom: var(--space-lg);">
                         <label class="form-label" for="auth-password">Security Password</label>
-                        <input type="password" id="auth-password" class="form-input" placeholder="••••••••" required minlength="4">
+                        <input type="password" id="auth-password" class="form-input" placeholder="••••••••" required>
                     </div>
                     <div id="auth-error" class="form-error hidden" style="margin-bottom: var(--space-md);"></div>
                     <button type="submit" class="btn btn--primary" id="auth-submit-btn" style="width: 100%;">
@@ -463,6 +463,13 @@ function switchAuthTab(tab) {
     const submitBtn = document.getElementById('auth-submit-btn');
     const err = document.getElementById('auth-error');
     if (err) err.classList.add('hidden');
+    // New passwords need 8 characters (backend/schemas.py); signing in does
+    // not, so accounts made when the minimum was 4 can still sign in
+    const password = document.getElementById('auth-password');
+    if (password) {
+        if (tab === 'register') password.minLength = 8;
+        else password.removeAttribute('minlength');
+    }
 
     if (tab === 'login') {
         if (btnLogin) btnLogin.classList.add('active');

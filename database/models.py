@@ -43,6 +43,10 @@ SESSION_TTL_MINUTES = int(os.environ.get("LUNALAB_SESSION_TTL_MINUTES", "30"))
 import hashlib
 import secrets
 
+# For new accounts (backend/schemas.py RegisterRequest says the same).  Older
+# accounts keep their passwords: the minimum is checked only when one is set.
+PASSWORD_MIN_LENGTH = 8
+
 
 def hash_password(password: str, salt: Optional[str] = None) -> tuple[str, str]:
     """Generate salt and PBKDF2-HMAC-SHA256 password hash."""
@@ -340,8 +344,8 @@ def create_user(username: str, password: str, db_path: Optional[str] = None) -> 
     username = username.strip()
     if not username:
         raise ValueError("Username cannot be empty.")
-    if len(password) < 4:
-        raise ValueError("Password must be at least 4 characters.")
+    if len(password) < PASSWORD_MIN_LENGTH:
+        raise ValueError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters.")
 
     pwd_hash, salt = hash_password(password)
     created_at = datetime.now(timezone.utc).isoformat()
@@ -380,6 +384,41 @@ def authenticate_user(username: str, password: str, db_path: Optional[str] = Non
         user_dict.pop("salt", None)
         return user_dict
     return None
+
+
+def record_login_failure(username: str, client_ip: str, now: Optional[datetime] = None,
+                         db_path: Optional[str] = None) -> None:
+    """Note a failed sign-in, and drop failures too old to count any more."""
+    now = now or datetime.now(timezone.utc)
+    conn = get_connection(db_path)
+    conn.execute(
+        "INSERT INTO login_failures (username, client_ip, failed_at) VALUES (?, ?, ?)",
+        (username, client_ip, now.isoformat()),
+    )
+    # A day is far past any lockout window; this keeps the table small
+    conn.execute("DELETE FROM login_failures WHERE failed_at < ?", ((now - timedelta(days=1)).isoformat(),))
+    conn.commit()
+    conn.close()
+
+
+def count_login_failures(username: str, client_ip: str, since: datetime,
+                         db_path: Optional[str] = None) -> int:
+    """Failed sign-ins for this username from this address at or after `since`."""
+    conn = get_connection(db_path)
+    (count,) = conn.execute(
+        "SELECT COUNT(*) FROM login_failures WHERE username = ? AND client_ip = ? AND failed_at >= ?",
+        (username, client_ip, since.isoformat()),
+    ).fetchone()
+    conn.close()
+    return count
+
+
+def clear_login_failures(username: str, client_ip: str, db_path: Optional[str] = None) -> None:
+    """Forget the failures once the right password is given."""
+    conn = get_connection(db_path)
+    conn.execute("DELETE FROM login_failures WHERE username = ? AND client_ip = ?", (username, client_ip))
+    conn.commit()
+    conn.close()
 
 
 def get_user_by_id(user_id: int, db_path: Optional[str] = None, conn=None) -> Optional[dict]:

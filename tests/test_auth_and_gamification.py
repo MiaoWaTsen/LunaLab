@@ -324,3 +324,65 @@ def test_simulation_xp_capped_at_ten_per_day(client):
     assert awarded[:10] == [15] * 10
     assert awarded[10] == 0
     assert client.get("/api/auth/me", headers=h).json()["xp"] == 150
+
+
+# ---------------------------------------------------------------------------
+# Guessing passwords: failed sign-ins are limited, passwords have a minimum
+# ---------------------------------------------------------------------------
+
+def _login(client, username, password, ip="203.0.113.7"):
+    # Render's proxy appends the address it saw to X-Forwarded-For
+    return client.post("/api/auth/login", json={"username": username, "password": password},
+                       headers={"X-Forwarded-For": ip})
+
+
+def test_register_needs_eight_character_password(client):
+    short = client.post("/api/auth/register", json={"username": "shorty", "password": "1234567"})
+    assert short.status_code == 422
+    assert client.post("/api/auth/register", json={"username": "longer", "password": "12345678"}).status_code == 200
+
+
+def test_sign_in_blocked_after_five_failures(client):
+    client.post("/api/auth/register", json={"username": "target", "password": "right-password"})
+    assert [_login(client, "target", f"guess{i}").status_code for i in range(5)] == [401] * 5
+    blocked = _login(client, "target", "right-password")
+    # Blocked before the password is even checked, the right one included
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"] == "900"
+
+
+def test_other_addresses_are_not_locked_out(client):
+    # Only the guesser's address is blocked: guessing wrong on purpose must
+    # not lock the account's owner out from elsewhere
+    client.post("/api/auth/register", json={"username": "victim", "password": "right-password"})
+    for i in range(5):
+        _login(client, "victim", f"guess{i}", ip="198.51.100.1")
+    assert _login(client, "victim", "right-password", ip="192.0.2.50").status_code == 200
+
+
+def test_forged_forwarded_addresses_do_not_reset_the_count(client):
+    # A client can put anything in front of X-Forwarded-For; only the last
+    # entry, added by the proxy, is the address it connected from
+    client.post("/api/auth/register", json={"username": "spoofed", "password": "right-password"})
+    for i in range(5):
+        _login(client, "spoofed", f"guess{i}", ip=f"10.0.0.{i}, 198.51.100.9")
+    assert _login(client, "spoofed", "right-password", ip="10.0.0.99, 198.51.100.9").status_code == 429
+
+
+def test_successful_sign_in_clears_the_failures(client):
+    client.post("/api/auth/register", json={"username": "forgetful", "password": "right-password"})
+    for i in range(4):
+        _login(client, "forgetful", f"guess{i}")
+    assert _login(client, "forgetful", "right-password").status_code == 200
+    assert [_login(client, "forgetful", f"again{i}").status_code for i in range(4)] == [401] * 4
+
+
+def test_old_failures_stop_counting(auth_db):
+    from datetime import datetime, timedelta, timezone
+    from database.models import count_login_failures, record_login_failure
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    for minutes_ago in (20, 16, 10, 1):
+        record_login_failure("old", "198.51.100.3", now - timedelta(minutes=minutes_ago), db_path=auth_db)
+    since = now - timedelta(minutes=15)
+    assert count_login_failures("old", "198.51.100.3", since, db_path=auth_db) == 2
+    assert count_login_failures("old", "198.51.100.4", since, db_path=auth_db) == 0

@@ -158,7 +158,7 @@ def test_username_length(client, case, username, status):
 
 
 @pytest.mark.parametrize("case,length,status", [
-    ("B-04a", 3, 422), ("B-04b", 4, 200), ("B-05a", 100, 200), ("B-05b", 101, 422),
+    ("B-04a", 7, 422), ("B-04b", 8, 200), ("B-05a", 100, 200), ("B-05b", 101, 422),
 ])
 def test_password_length(client, case, length, status):
     assert register(client, f"pw-{case}", "p" * length).status_code == status, case
