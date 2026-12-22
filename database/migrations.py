@@ -236,6 +236,20 @@ def _login_failures(conn, postgres: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 6 — session tokens stored as their SHA-256 (database/models.py token_digest)
+# ---------------------------------------------------------------------------
+
+def _hashed_session_tokens(conn, postgres: bool) -> None:
+    # The digest is written out here, not imported: a migration must keep
+    # doing what it did when it was released.  Hashing the existing tokens
+    # keeps everyone signed in, instead of logging them all out.
+    import hashlib
+    for row in conn.execute("SELECT token FROM user_sessions").fetchall():
+        digest = hashlib.sha256(row["token"].encode("utf-8")).hexdigest()
+        conn.execute("UPDATE user_sessions SET token = ? WHERE token = ?", (digest, row["token"]))
+
+
+# ---------------------------------------------------------------------------
 # The list.  Append only.
 # ---------------------------------------------------------------------------
 
@@ -245,6 +259,7 @@ MIGRATIONS: list[Migration] = [
     Migration(3, "job provenance", _job_provenance),
     Migration(4, "plain rank titles", _plain_rank_titles),
     Migration(5, "login failures", _login_failures),
+    Migration(6, "hashed session tokens", _hashed_session_tokens),
 ]
 
 

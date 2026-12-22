@@ -17,6 +17,7 @@ from database.models import (
     add_user_xp,
     get_user_by_id,
     get_rank_for_level,
+    token_digest,
 )
 from simulation.challenges import (
     CHALLENGES,
@@ -182,7 +183,7 @@ def test_session_expires_after_idle_timeout(auth_db, monkeypatch):
     conn = get_connection(auth_db)
     conn.execute(
         "UPDATE user_sessions SET expires_at = '2000-01-01T00:00:00+00:00' WHERE token = ?",
-        (token,),
+        (token_digest(token),),
     )
     conn.commit()
     conn.close()
@@ -198,13 +199,13 @@ def test_session_use_extends_expiry(auth_db):
     user = create_user("ActiveCommander", "pass1234", db_path=auth_db)
     token = create_session(user["id"], db_path=auth_db)
     conn = get_connection(auth_db)
-    before = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token,)).fetchone()[0]
+    before = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token_digest(token),)).fetchone()[0]
     conn.close()
 
     get_user_by_session(token, db_path=auth_db)
 
     conn = get_connection(auth_db)
-    after = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token,)).fetchone()[0]
+    after = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token_digest(token),)).fetchone()[0]
     conn.close()
     assert after >= before
 
@@ -400,3 +401,38 @@ def test_old_failures_stop_counting(auth_db):
     assert count_login_failures("old", "198.51.100.4", since, db_path=auth_db) == 0
     record_login_failure("old", "198.51.100.4", now, db_path=auth_db)
     assert count_login_failures("old", None, since, db_path=auth_db) == 3
+
+
+# ---------------------------------------------------------------------------
+# Session tokens are stored as their SHA-256, like passwords are stored hashed
+# ---------------------------------------------------------------------------
+
+def _stored_tokens(db_path):
+    conn = get_connection(db_path)
+    rows = [r[0] for r in conn.execute("SELECT token FROM user_sessions").fetchall()]
+    conn.close()
+    return rows
+
+
+def test_session_token_is_stored_as_its_sha256(auth_db):
+    import hashlib
+    user = create_user("HashedSession", "pass1234", db_path=auth_db)
+    token = create_session(user["id"], db_path=auth_db)
+    assert _stored_tokens(auth_db) == [hashlib.sha256(token.encode()).hexdigest()]
+    assert get_user_by_session(token, db_path=auth_db)["id"] == user["id"]
+
+
+def test_value_read_from_the_database_does_not_sign_in(auth_db):
+    # What someone who copied the table would have: it is not a token
+    user = create_user("CopiedTable", "pass1234", db_path=auth_db)
+    create_session(user["id"], db_path=auth_db)
+    (stored,) = _stored_tokens(auth_db)
+    assert get_user_by_session(stored, db_path=auth_db) is None
+
+
+def test_logout_deletes_the_hashed_session(auth_db):
+    from database.models import delete_session
+    user = create_user("LeavingNow", "pass1234", db_path=auth_db)
+    token = create_session(user["id"], db_path=auth_db)
+    assert delete_session(token, db_path=auth_db) is True
+    assert _stored_tokens(auth_db) == []

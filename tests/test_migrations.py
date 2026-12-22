@@ -212,6 +212,11 @@ def test_current_database_without_a_record_keeps_everything(db):
     assert get_experiment(eid, db.path)["crater_diameter"] == 120.5
     assert db.count("users") == 1
     assert db.count("user_sessions") == 1  # live sessions survive
+    # ...stored as their hash now, and still signing their user in
+    from database.models import get_user_by_session, token_digest
+    assert db.run(lambda conn: conn.execute("SELECT token FROM user_sessions").fetchone()["token"]) \
+        == token_digest("live-token")
+    assert get_user_by_session("live-token", db.path)["username"] == "ada"
 
 
 # ---------------------------------------------------------------------------

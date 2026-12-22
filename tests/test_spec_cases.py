@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.api import app
+from database.models import token_digest
 from simulation.crater_model import classify_crater, ImpactParameters, run_simulation
 
 BASE = {"impactor_diameter": 10, "impact_velocity": 18000, "impact_angle": 45}
@@ -181,14 +182,15 @@ def test_B07_wrong_password_and_unknown_user_look_the_same(client):
 
 def _set_expiry(db_path, token, expires_at):
     conn = sqlite3.connect(db_path)
-    conn.execute("UPDATE user_sessions SET expires_at = ? WHERE token = ?", (expires_at.isoformat(), token))
+    conn.execute("UPDATE user_sessions SET expires_at = ? WHERE token = ?",
+                 (expires_at.isoformat(), token_digest(token)))
     conn.commit()
     conn.close()
 
 
 def _get_expiry(db_path, token):
     conn = sqlite3.connect(db_path)
-    row = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token,)).fetchone()
+    row = conn.execute("SELECT expires_at FROM user_sessions WHERE token = ?", (token_digest(token),)).fetchone()
     conn.close()
     return None if row is None else datetime.fromisoformat(row[0])
 

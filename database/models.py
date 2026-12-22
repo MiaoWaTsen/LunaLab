@@ -443,14 +443,25 @@ def _session_expiry(now: datetime) -> str:
     return (now + timedelta(minutes=SESSION_TTL_MINUTES)).isoformat()
 
 
+def token_digest(token: str) -> str:
+    """What user_sessions.token holds for a token: its SHA-256, in hex.
+
+    The token itself goes only to the browser, so a copy of the table signs
+    no one in.  One plain SHA-256 is enough here, unlike for passwords: a
+    token is 32 random bytes, so there is no list of likely ones to try and
+    nothing to slow down, and without a salt the digest can be looked up.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def create_session(user_id: int, db_path: Optional[str] = None) -> str:
-    """Generate session token and store in user_sessions."""
+    """Generate a session token; store its digest in user_sessions and return the token."""
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
     conn = get_connection(db_path)
     conn.execute(
         "INSERT INTO user_sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, now.isoformat(), _session_expiry(now)),
+        (token_digest(token), user_id, now.isoformat(), _session_expiry(now)),
     )
     conn.commit()
     conn.close()
@@ -467,6 +478,7 @@ def get_user_by_session(token: str, db_path: Optional[str] = None) -> Optional[d
     """
     if not token:
         return None
+    digest = token_digest(token)
     now = datetime.now(timezone.utc)
     conn = get_connection(db_path)
     row = conn.execute(
@@ -477,7 +489,7 @@ def get_user_by_session(token: str, db_path: Optional[str] = None) -> Optional[d
         JOIN users u ON s.user_id = u.id
         WHERE s.token = ?
         """,
-        (token,),
+        (digest,),
     ).fetchone()
     if not row:
         conn.close()
@@ -485,14 +497,14 @@ def get_user_by_session(token: str, db_path: Optional[str] = None) -> Optional[d
 
     expires_at = row["session_expires_at"]
     if not expires_at or datetime.fromisoformat(expires_at) <= now:
-        conn.execute("DELETE FROM user_sessions WHERE token = ?", (token,))
+        conn.execute("DELETE FROM user_sessions WHERE token = ?", (digest,))
         conn.commit()
         conn.close()
         return None
 
     conn.execute(
         "UPDATE user_sessions SET expires_at = ? WHERE token = ?",
-        (_session_expiry(now), token),
+        (_session_expiry(now), digest),
     )
     conn.commit()
     conn.close()
@@ -504,7 +516,7 @@ def get_user_by_session(token: str, db_path: Optional[str] = None) -> Optional[d
 def delete_session(token: str, db_path: Optional[str] = None) -> bool:
     """Invalidate session token (logout)."""
     conn = get_connection(db_path)
-    cursor = conn.execute("DELETE FROM user_sessions WHERE token = ?", (token,))
+    cursor = conn.execute("DELETE FROM user_sessions WHERE token = ?", (token_digest(token),))
     conn.commit()
     deleted = cursor.rowcount > 0
     conn.close()
