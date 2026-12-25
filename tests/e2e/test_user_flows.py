@@ -318,6 +318,15 @@ def test_your_own_page_follows_your_missions_and_background_jobs(page, server):
     assert page.locator(".home-job__percent").count() == 0
     assert len(asked) >= 2
 
+    # 165 XP (15 for the run, 150 for the S) is Lv.2, which starts at 100:
+    # 65 of the 300 it takes to Lv.3, the span the rule shows; the navbar
+    # badge keeps the running total
+    page.wait_for_function("document.getElementById('home-level-xp').textContent === '65 / 300 XP'")
+    assert page.text_content("#home-level-now") == "Lv.2"
+    assert page.get_attribute("#home-level-bar", "aria-valuenow") == "65"
+    assert page.get_attribute("#home-level-bar", "aria-valuemax") == "300"
+    assert page.text_content(".user-badge__xp").startswith("165")
+
     # The mission is ticked off with its grade; next is the easiest not tried
     page.wait_for_selector(".home-mission--tried[data-mission='apollo_tranquillity']")
     assert page.text_content(".home-mission--tried .home-mission__grade") == "S"

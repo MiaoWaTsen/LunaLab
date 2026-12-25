@@ -389,15 +389,19 @@ function renderPlayer(user) {
     const start = user.level_start_xp, next = user.next_level_xp;
     const level = document.getElementById('home-level');
     if (start == null || next == null || next <= start) { level.hidden = true; return; }
-    const progress = Math.min(1, Math.max(0, (user.xp - start) / (next - start)));
+    // The XP earned within this level, out of what the next one asks: the
+    // same span the rule shows (the navbar badge keeps the running total)
+    const earned = Math.min(next - start, Math.max(0, user.xp - start));
+    const span = next - start;
     document.getElementById('home-level-now').textContent = `Lv.${user.level}`;
     document.getElementById('home-level-next').textContent = `Lv.${user.level + 1}`;
-    document.getElementById('home-level-xp').textContent = `${formatNumber(user.xp, 0)} / ${formatNumber(next, 0)} XP`;
+    document.getElementById('home-level-xp').textContent = `${formatNumber(earned, 0)} / ${formatNumber(span, 0)} XP`;
     const bar = document.getElementById('home-level-bar');
-    bar.setAttribute('aria-valuemin', start);
-    bar.setAttribute('aria-valuemax', next);
-    bar.setAttribute('aria-valuenow', user.xp);
-    bar.setAttribute('aria-valuetext', `${user.xp} / ${next} XP`);
+    bar.setAttribute('aria-valuemin', 0);
+    bar.setAttribute('aria-valuemax', span);
+    bar.setAttribute('aria-valuenow', earned);
+    bar.setAttribute('aria-valuetext', `${earned} / ${span} XP`);
+    const progress = earned / span;
     level.hidden = false;
     // On the next frame, so the rule grows from empty rather than appearing full
     requestAnimationFrame(() => document.getElementById('home-level-fill').style.setProperty('--progress', progress));
