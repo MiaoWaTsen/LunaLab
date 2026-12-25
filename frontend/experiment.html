@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Run a new lunar crater impact simulation using a lunar crater scaling model. View interactive terrain maps and cross-section profiles.">
     <title>LunaLab — New Experiment</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20">
+    <link rel="stylesheet" href="/static/styles.css?v=21">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script type="importmap">
     {
@@ -35,8 +35,8 @@
             transition: all var(--transition-fast);
         }
         .terrain-toggle button.active {
-            background: var(--accent-indigo-glow);
-            border-color: var(--accent-indigo);
+            background: var(--accent-tint);
+            border-color: var(--accent);
             color: var(--accent-ink);
         }
         .terrain-legend {
@@ -103,16 +103,16 @@
             gap: 4px;
             padding: 0.2rem 0.55rem;
             border-radius: 999px;
-            background: rgba(24,191,239,0.12);
+            background: var(--accent-tint);
             color: var(--accent-ink);
             font-size: 0.72rem;
             font-weight: 500;
-            border: 1px solid rgba(24,191,239,0.25);
+            border: 1px solid rgba(240, 125, 42, 0.3);
             cursor: pointer;
             transition: background var(--transition-fast);
         }
-        .tag:hover { background: rgba(24,191,239,0.22); }
-        /* White on the cyan accent was 2.2:1; on its ink shade it is 5.4:1 */
+        .tag:hover { background: rgba(240, 125, 42, 0.2); }
+        /* White on the orange accent is 2.7:1; on its ink shade it is 5.8:1 */
         .tag.active {
             background: var(--accent-ink);
             color: #fff;
@@ -186,19 +186,19 @@
             </div>
             <div class="preset-grid">
                 <button type="button" class="preset-card" data-diam="50" data-vel="12800" data-angle="45" data-az="45" data-density="7800" data-notes="Meteor Crater (Barringer) analog — 50 m iron impactor (7800 kg/m³) at 12.8 km/s. On Earth this made a 1.2 km crater; in the Moon's weaker gravity the same impact digs a ~2.3 km crater.">
-                    <div class="preset-card__title" style="color: var(--accent-ink);">Meteor Crater</div>
+                    <div class="preset-card__title">Meteor Crater</div>
                     <div class="preset-card__desc">50 m iron @ 12.8 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="6000" data-vel="16000" data-angle="45" data-az="120" data-lat="-43.3" data-lon="-11.2" data-notes="Tycho Crater scale — a ~6 km asteroid forms an ~85 km complex crater with a flat floor and central peak in the lunar southern highlands.">
-                    <div class="preset-card__title" style="color: #7c4dcc;">Tycho Crater Event</div>
+                    <div class="preset-card__title">Tycho Crater Event</div>
                     <div class="preset-card__desc">6 km @ 16.0 km/s, 45°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="20" data-vel="19000" data-angle="20" data-az="280" data-density="3300" data-notes="Chelyabinsk-scale shallow impactor — 20 m stony body at 20°. Below 25° an uprange ejecta 'forbidden zone' appears.">
-                    <div class="preset-card__title" style="color: var(--accent-amber);">Shallow Grazing Impact</div>
+                    <div class="preset-card__title">Shallow Grazing Impact</div>
                     <div class="preset-card__desc">20 m @ 19.0 km/s, 20°</div>
                 </button>
                 <button type="button" class="preset-card" data-diam="10000" data-vel="20000" data-angle="60" data-az="150" data-notes="Chicxulub-class impactor — 10 km body releasing ~3×10²³ J (≈75 million megatons of TNT), forming a ~160 km complex crater on the Moon.">
-                    <div class="preset-card__title" style="color: var(--accent-rose);">Chicxulub Super-Impact</div>
+                    <div class="preset-card__title">Chicxulub Super-Impact</div>
                     <div class="preset-card__desc">10 km @ 20.0 km/s, 60°</div>
                 </button>
             </div>
@@ -418,7 +418,7 @@
                     <h2 class="card__title" style="margin:0;">
                         Synthetic Elevation Map
                     </h2>
-                    <span class="badge hidden" id="badge-asymmetric" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: var(--accent-amber);">
+                    <span class="badge hidden" id="badge-asymmetric" style="background: var(--accent-tint); border-color: rgba(240, 125, 42, 0.4); color: var(--accent-ink);">
                         Oblique Impact: Directional Asymmetry Applied
                     </span>
                 </div>
@@ -479,8 +479,8 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=8"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=15"></script>
 <script src="/static/titles.js?v=2"></script>
 <script type="module" src="/static/impact-animation.js?v=3"></script>
 <script>
@@ -896,7 +896,7 @@ function renderCraterProfile(profile, result) {
         mode: 'lines',
         fill: 'tozeroy',
         fillcolor: 'rgba(124, 140, 255, 0.1)',
-        line: { color: '#4a5bd4', width: 2.5 },
+        line: { color: CHART_COLORS[0], width: 2.5 },
         name: 'Crater Profile',
         hovertemplate: 'x: %{x:.1f} m<br>Elevation: %{y:.2f} m<extra></extra>',
     };
@@ -908,15 +908,15 @@ function renderCraterProfile(profile, result) {
             x: 0, y: -result.crater_depth,
             text: `Floor −${formatNumber(result.crater_depth)} m`,
             showarrow: true, arrowhead: 2, ax: 50, ay: -30,
-            font: { color: '#0a7397', size: 10 },   // --accent-ink: 5.4:1 on white
-            arrowcolor: '#0a7397',
+            font: { color: '#5c636b', size: 10 },   // labels wear the text ink, not a series colour
+            arrowcolor: '#5c636b',
         },
         {
             x: craterR * 1.1, y: result.rim_height,
             text: `Rim +${formatNumber(result.rim_height)} m`,
             showarrow: true, arrowhead: 2, ax: 40, ay: -25,
-            font: { color: '#8f5d00', size: 10 },   // --accent-amber: 5.6:1 on white
-            arrowcolor: '#8f5d00',
+            font: { color: '#5c636b', size: 10 },
+            arrowcolor: '#5c636b',
         },
     ];
 
@@ -949,7 +949,8 @@ function renderParamBarChart(inputParams, result) {
         result.crater_diameter,
         result.crater_depth,
     ];
-    const paramColors = ['#4a5bd4', '#4a5bd4', '#4a5bd4', '#0e8fb8', '#0e8fb8'];
+    // What you set, in the second colour; what came out, in the first
+    const paramColors = [CHART_COLORS[1], CHART_COLORS[1], CHART_COLORS[1], CHART_COLORS[0], CHART_COLORS[0]];
 
     const barTrace = {
         x: paramLabels,

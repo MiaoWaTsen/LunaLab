@@ -337,6 +337,8 @@
 "Loading comparison data…": [null, "正在載入比較資料…"],
 "Failed to load comparison data.": [null, "無法載入比較資料。"],
 "Please select at least 2 experiments to compare. Go to History to select.": [null, "請至少選擇 2 個實驗來比較。請到歷史紀錄頁選取。"],
+"Select at least 2 experiments to compare.": [null, "請至少選擇 2 個實驗來比較。"],
+"Compare up to 8 experiments at a time.": [null, "一次最多比較 8 個實驗。"],
 "Parameter & Result Overview": [null, "參數與結果總覽"],
 "Parameter Comparison": [null, "參數比較"],
 "Parameter": [null, "參數"],

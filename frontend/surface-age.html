@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Date a lunar surface by counting its craters.">
     <title>LunaLab — Surface Age</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20">
+    <link rel="stylesheet" href="/static/styles.css?v=21">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .sim-layout {
@@ -70,7 +70,7 @@
         .toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-sm);
                   background: var(--bg-input); border: 1px solid var(--border-primary); }
         .toggle__btn { background: transparent; color: var(--text-secondary); border: none; }
-        .toggle__btn--active { background: var(--accent-indigo-glow); color: var(--text-heading); }
+        .toggle__btn--active { background: var(--accent-tint); color: var(--text-heading); }
         .refs { font-size: 0.85rem; color: var(--text-muted); padding-left: var(--space-lg); }
     </style>
     <script>
@@ -291,12 +291,12 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=8"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=15"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
-const COLORS = { formed: '#717981', visible: '#0e8fb8', truth: '#d2405b', sample: '#d2405b',
-                 neukum2001: '#0e8fb8', yue2022: '#c78a00' };
+const COLORS = { formed: '#717981', visible: CHART_COLORS[0], truth: CHART_INK, sample: CHART_INK,
+                 neukum2001: CHART_COLORS[0], yue2022: CHART_COLORS[1] };
 const ISOCHRON_COLOR = 'rgba(160, 170, 186, 0.35)';
 const CHRON_LABELS = { neukum2001: 'Neukum (2001)', yue2022: 'Yue (2022)' };
 
@@ -672,7 +672,7 @@ async function renderSiteDetail() {
         craterTrace(0, 'Crater off the unit', 'rgba(160, 170, 186, 0.45)'),
         craterTrace(1, `Crater on unit ${detail.unit.code}`, COLORS.neukum2001),
         { x: outline.map(p => p[0]), y: outline.map(p => p[1]), mode: 'markers', name: 'Unit boundary',
-          marker: { color: '#c78a00', size: 2 }, hoverinfo: 'skip' },
+          marker: { color: CHART_INK, size: 2 }, hoverinfo: 'skip' },
         { x: circle.map(p => p[0]), y: circle.map(p => p[1]), mode: 'lines', name: `${radius} km`,
           line: { color: '#717981', width: 1, dash: 'dot' }, hoverinfo: 'skip' },
         { x: [detail.longitude], y: [detail.latitude], mode: 'markers', name: 'Landing site',

@@ -246,6 +246,21 @@ function formatEnergy(joules) {
 
 const PLOTLY_FONT_FAMILY = "'Source Sans 3', 'Noto Sans TC', Helvetica, sans-serif";
 
+/**
+ * Chart colours.  Series take CHART_COLORS in this order, never cycled: the
+ * order is what keeps neighbours apart for colour-blind readers.  Checked
+ * on the white panel with a palette validator (OKLCH lightness band, chroma
+ * floor, protan/deutan separation >= 8 between neighbours, a normal-vision
+ * floor, and 3:1 contrast for every slot); the first three also pass with
+ * every pair compared, for scatter plots.  The first is the site's orange
+ * one step darker, so a thin line still clears 3:1 on white.
+ */
+const CHART_COLORS = ['#e06a1a', '#257de0', '#009e80', '#b57b00', '#d6568c', '#008a17', '#6a4ce2', '#e03a3c'];
+const CHART_INK = '#212931';        // what was measured or is true: ink, as on paper
+const CHART_CONTEXT = '#8a9097';    // what the data is read against (3.2:1 on white)
+/** Magnitude in one hue, light to dark; the light end still clears 2:1 on white. */
+const CHART_SEQUENTIAL = [[0, '#f0a066'], [0.4, '#e06a1a'], [0.75, '#b8520f'], [1, '#7a3306']];
+
 const PLOTLY_LAYOUT_DEFAULTS = {
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor:  'rgba(0,0,0,0)',
@@ -257,9 +272,11 @@ const PLOTLY_LAYOUT_DEFAULTS = {
     margin: { t: 40, r: 30, b: 50, l: 60 },
     // Plotly picks the toolbar's colours from the (transparent) paper and
     // comes out dark grey on white: set them
-    modebar: { bgcolor: 'rgba(0,0,0,0)', color: '#8a9097', activecolor: '#18bfef' },
-    // Plotly fills the hover box with the trace colour; our mid-tone cyan,
-    // amber and grey are too light for white text and too dark for black.
+    modebar: { bgcolor: 'rgba(0,0,0,0)', color: '#8a9097', activecolor: '#a8480c' },
+    // A trace given no colour takes the next of ours, not Plotly's blue and orange
+    colorway: CHART_COLORS,
+    // Plotly fills the hover box with the trace colour; our mid-tone orange,
+    // blue and grey are too light for white text and too dark for black.
     // One dark box for every trace (the name beside it: styles.css).
     // Plotly does not pass layout.font.family on to the box: it is Arial
     hoverlabel: {
@@ -317,11 +334,13 @@ const CRATER_TYPE_HINTS = {
     basin:   'Multi-ring basin with an inner peak ring (lunar craters > ~300 km).',
 };
 
-// Colour palette for comparison charts
-const COMPARISON_COLORS = [
-    '#4a5bd4', '#0e8fb8', '#1f9a70', '#b7791f',
-    '#d2405b', '#7c4dcc', '#d9620b', '#0a7d8c',
-];
+// Comparison charts take the series colours in order
+const COMPARISON_COLORS = CHART_COLORS;
+
+/** The colour of series i: past the eighth it is grey, never a colour used again. */
+function seriesColor(i) {
+    return CHART_COLORS[i] || CHART_CONTEXT;
+}
 
 // ---------------------------------------------------------------------------
 // Scientific Web Audio Engine (No external sound files required)

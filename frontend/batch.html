@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactors behind many lunar craters at once, as a background job.">
     <title>LunaLab — Batch Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20">
+    <link rel="stylesheet" href="/static/styles.css?v=21">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .batch-form {
@@ -44,10 +44,10 @@
         }
         .progress__bar {
             height: 100%;
-            background: var(--accent-cyan);
+            background: var(--accent);
             transition: width 0.4s ease;
         }
-        .job-row--selected td { background: var(--accent-indigo-glow); }
+        .job-row--selected td { background: var(--accent-tint); }
         .table-scroll { overflow-x: auto; }
         .btn--sm { padding: 4px 10px; font-size: 0.8rem; }
         .tag-outdated {
@@ -236,8 +236,8 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=8"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=15"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 const MAX_CRATERS = 500;
@@ -524,8 +524,8 @@ function renderResult(craters) {
         };
     };
     Plotly.newPlot('chart-batch', [
-        trace('regolith', 'Porous regolith', '#0e8fb8'),
-        trace('rock', 'Competent rock', '#c78a00'),
+        trace('regolith', 'Porous regolith', CHART_COLORS[0]),
+        trace('rock', 'Competent rock', CHART_COLORS[1]),
     ].filter(t => t.x.length), {
         ...PLOTLY_LAYOUT_DEFAULTS,
         xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater diameter (m)', type: 'log' },

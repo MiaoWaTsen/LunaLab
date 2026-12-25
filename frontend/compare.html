@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Compare multiple crater simulation experiments side by side.">
     <title>LunaLab — Compare Experiments</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20">
+    <link rel="stylesheet" href="/static/styles.css?v=21">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script>
         /* Page title drops in letter by letter (titles.js); hidden until then */
@@ -114,8 +114,8 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=8"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=15"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 // ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@ function renderSummaryTable(experiments) {
     // Header row
     let headerHtml = '<tr><th>Parameter</th>';
     experiments.forEach((exp, i) => {
-        const color = COMPARISON_COLORS[i % COMPARISON_COLORS.length];
+        const color = seriesColor(i);
         headerHtml += `<th><span class="color-dot" style="background:${color};"></span>Exp #${exp.id}</th>`;
     });
     headerHtml += '</tr>';
@@ -233,7 +233,7 @@ function renderProfilesOverlay(experiments) {
         mode: 'lines',
         name: `Exp #${exp.id} (⌀${formatNumber(exp.crater_diameter)}m)`,
         line: {
-            color: COMPARISON_COLORS[i % COMPARISON_COLORS.length],
+            color: seriesColor(i),
             width: 2.5,
         },
     }));
@@ -265,7 +265,7 @@ function renderGroupedBarChart(experiments) {
         y: metrics.map(m => exp[m.key]),
         type: 'bar',
         name: `Exp #${exp.id}`,
-        marker: { color: COMPARISON_COLORS[i % COMPARISON_COLORS.length] },
+        marker: { color: seriesColor(i) },
         text: metrics.map(m => formatNumber(exp[m.key])),
         textposition: 'outside',
         textfont: { color: '#5c636b', size: 10 },

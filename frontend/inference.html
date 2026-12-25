@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactor that made an observed lunar crater.">
     <title>LunaLab — Impactor Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20">
+    <link rel="stylesheet" href="/static/styles.css?v=21">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .presets {
@@ -217,8 +217,8 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=8"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/i18n.js?v=9"></script>
+<script src="/static/app.js?v=15"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 // How each parameter is labelled, scaled for display, and plotted
@@ -234,7 +234,7 @@ const PARAMS = {
 };
 const plainLabel = name => PARAMS[name].label.replace(/<[^>]+>/g, '');
 const HEADLINE = ['impactor_diameter', 'velocity', 'mass', 'kinetic_energy', 'luminous_efficiency'];
-const POSTERIOR_COLOR = '#0e8fb8';
+const POSTERIOR_COLOR = CHART_COLORS[0];
 const PRIOR_COLOR = 'rgba(160, 170, 186, 0.35)';
 
 let presets = [];
@@ -365,7 +365,8 @@ function renderNarrowing(result, names) {
         orientation: 'h',
         y: rows.map(r => r.name),
         x: rows.map(r => r.info * 100),
-        marker: { color: rows.map(r => r.info > 0.5 ? '#1f9a70' : r.info > 0.15 ? '#c78a00' : '#8a9097') },
+        // One colour: the bar's length already says how much was learnt
+        marker: { color: CHART_COLORS[0] },
         hovertemplate: '%{y}: %{x:.0f}% narrower<extra></extra>',
     }], {
         ...PLOTLY_LAYOUT_DEFAULTS,
@@ -388,7 +389,7 @@ function renderDegeneracy(result) {
             x: post.impactor_diameter, y: post.velocity.map(v => v / 1000),
             mode: 'markers', type: 'scattergl', name: 'Consistent with the crater',
             marker: {
-                color: post.angle, colorscale: 'Viridis', size: 5, opacity: 0.8,
+                color: post.angle, colorscale: CHART_SEQUENTIAL, size: 5, opacity: 0.8,
                 colorbar: { title: { text: 'Angle (°)', side: 'right' }, thickness: 12 },
             },
             hovertemplate: '⌀ %{x:.3g} m<br>%{y:.1f} km/s<br>%{marker.color:.0f}°<extra></extra>',
