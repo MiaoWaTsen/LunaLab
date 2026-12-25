@@ -240,7 +240,7 @@ def test_challenge_run_returns_full_user_profile(client):
 def test_login_page_is_served(client):
     res = client.get("/login")
     assert res.status_code == 200
-    assert "Commander Login" in res.text
+    assert 'id="auth-form"' in res.text
 
 
 # ---------------------------------------------------------------------------

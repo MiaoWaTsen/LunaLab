@@ -3,99 +3,443 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LunaLab — Commander login lobby.">
-    <title>LunaLab — Commander Login</title>
+    <meta name="description" content="LunaLab: throw a rock at the Moon, or show it a real crater and ask what made it.">
+    <title>LunaLab — Sign In</title>
     <link rel="stylesheet" href="/static/styles.css?v=20">
+    <!-- The handwriting of the notes on the photograph, as in the lobby -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+    <link rel="preload" as="image" href="/static/photos/copernicus-1600.jpg"
+          imagesrcset="/static/photos/copernicus-1600.jpg 1600w, /static/photos/copernicus-2880.jpg 2880w"
+          imagesizes="(max-width: 1099px) 180vw, 100vw">
     <style>
-        /* On the site's lunar ground (styles.css body::before), like Massively's intro */
-        .login-lobby {
-            position: relative;
-            z-index: 1;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: var(--space-md);
-            color: #ffffff;
-        }
-        /* Massively's logo: heavy uppercase in a thick white frame */
-        .login-lobby__brand {
-            font-family: var(--font-heading);
-            font-size: clamp(1.5rem, 4vw, 2.25rem);
-            font-weight: 900;
-            letter-spacing: 0.075em;
-            text-transform: uppercase;
-            line-height: 1;
-            color: #ffffff;
-            border: 5px solid #ffffff;
-            padding: 1rem 1.75rem;
-            margin-bottom: var(--space-lg);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        /* The same night with the sky moving (scripts/build_background.py).
-           An <object>, not a CSS background: the browser then repaints only
-           the stars that change, not the whole screen every frame.  Under
-           reduced motion it is not shown and the still ground stays */
-        .sky-live {
+        /* ---------------------------------------------------------------
+           The crater Copernicus from orbit (scripts/build_login_photo.py),
+           with notes drawn on it, and the sign-in form on its dark side.
+           --------------------------------------------------------------- */
+        body.login-page { background: #06080b; }
+        body.login-page::before { display: none; }      /* the site's drawn ground */
+
+        /* The photo covers the screen, but with the crater held at a chosen
+           point (--fx, --fy) instead of the centre: the frame is the
+           photo's own 16:9, as large as it must be to cover, and slid as
+           far as it can go towards that point without showing an edge.
+           The notes are in the same frame, so they stay on the crater. */
+        .login-photo {
             position: fixed;
             inset: 0;
-            z-index: 0;
-            pointer-events: none;
+            margin: 0;
+            overflow: hidden;
+            container-type: size;
+            --fx: 0.66;
+            --fy: 0.56;
         }
-        .sky-live object { display: block; width: 100%; height: 100%; }
-        .sky-live::after {     /* Massively's dot screen, as on the still ground */
+        /* A squarer window crops the sides: the crater moves right, clear of the form */
+        @media (max-aspect-ratio: 29/20) { .login-photo { --fx: 0.74; } }
+        .login-photo__frame {
+            --w: max(100cqw, 100cqh * 16 / 9);
+            --h: max(100cqh, 100cqw * 9 / 16);
+            position: absolute;
+            width: var(--w);
+            height: var(--h);
+            left: clamp(100cqw - var(--w), var(--fx) * 100cqw - 0.66 * var(--w), 0px);
+            top: clamp(100cqh - var(--h), var(--fy) * 100cqh - 0.5 * var(--h), 0px);
+            transform-origin: 66% 50%;
+            animation: drift 70s linear 1.6s infinite alternate;
+        }
+        .login-photo__frame img,
+        .login-notes {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .login-photo__frame img {
+            animation: photoIn 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        /* Dark where the form is, and at the foot for the credit line */
+        .login-photo::after {
             content: '';
             position: absolute;
             inset: 0;
-            background: radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.2px) 0 0 / 4px 4px;
+            pointer-events: none;
+            background:
+                linear-gradient(90deg, rgba(6, 8, 11, 0.94) 0%, rgba(6, 8, 11, 0.86) 26%,
+                                rgba(6, 8, 11, 0.4) 46%, rgba(6, 8, 11, 0) 60%),
+                linear-gradient(0deg, rgba(6, 8, 11, 0.7) 0%, rgba(6, 8, 11, 0) 22%);
         }
-        @media (prefers-reduced-motion: reduce) {
-            .sky-live { display: none; }
+        @keyframes photoIn {
+            from { opacity: 0; transform: scale(1.06); filter: brightness(0.4); }
+            to   { opacity: 1; transform: none; filter: none; }
         }
-        .login-lobby__tagline {
-            color: rgba(255, 255, 255, 0.85);
-            font-style: italic;
+        @keyframes drift {          /* slow enough to notice only on a second look */
+            from { transform: scale(1); }
+            to   { transform: scale(1.06); }
+        }
+
+        /* --- The notes ----------------------------------------------------- */
+        .login-notes { overflow: visible; }
+        .login-notes .pen {
+            fill: none;
+            stroke: #f07d2a;
+            stroke-width: 3.2px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+            stroke-dasharray: 1;
+            stroke-dashoffset: 1;
+            animation: ink linear forwards;
+        }
+        .login-notes .loop { animation-duration: 1.5s; animation-delay: 1.1s; }
+        .login-notes .arrow { animation-duration: 0.5s; animation-delay: 3.1s; }
+        .login-notes .arrow-head { animation-duration: 0.18s; animation-delay: 3.6s; }
+        .login-notes text {
+            font-family: 'Caveat', 'LXGW WenKai TC', cursive;
+            fill: #f6f1e7;
+            paint-order: stroke;
+            stroke: rgba(6, 8, 11, 0.55);
+            stroke-width: 12px;
+            stroke-linejoin: round;
+            opacity: 0;
+            animation: noteIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .login-notes .name { font-size: 118px; font-weight: 700; animation-delay: 2.4s; }
+        .login-notes .size { font-size: 74px; font-weight: 700; fill: #ffb27a; animation-delay: 2.6s; }
+        .login-notes .peaks text { font-size: 58px; font-weight: 500; animation-delay: 3.4s; }
+        html[lang^="zh"] .login-notes .name { font-size: 100px; }
+        html[lang^="zh"] .login-notes .peaks text { font-size: 52px; }
+        /* Narrower than 1.45:1 the frame is cropped at the sides, and the
+           note beside the crater would be cut: the loop and name are enough */
+        @media (max-aspect-ratio: 29/20) { .login-notes .peaks { display: none; } }
+        html[lang^="zh"] .note-en,
+        html:not([lang^="zh"]) .note-zh { display: none; }
+        @keyframes ink { to { stroke-dashoffset: 0; } }
+        @keyframes noteIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        /* --- The form side ------------------------------------------------- */
+        .login {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            min-height: 100svh;
+            padding: clamp(28px, 4vw, 48px) clamp(24px, 6vw, 96px);
+            display: flex;
+            flex-direction: column;
+            color: #f6f1e7;
+        }
+        .login__brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--font-heading);
+            font-weight: 900;
             font-size: 1.05rem;
-            margin-bottom: var(--space-xl);
-            text-align: center;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #ffffff;
+            animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+        }
+        .login__body {
+            width: min(100%, 440px);
+            margin-top: clamp(48px, 13vh, 140px);
+        }
+        .login__title {
+            font-family: var(--font-sans);
+            font-weight: 300;
+            font-size: clamp(2.3rem, 3.9vw, 3.5rem);
+            line-height: 1.08;
+            letter-spacing: -0.012em;
+            color: #ffffff;
+            margin: 0 0 var(--space-md);
+            animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+        }
+        .login__title em { font-style: italic; color: #ff9a4d; }
+        html[lang^="zh"] .login__title {
+            font-size: clamp(2rem, 3.1vw, 2.8rem);
+            line-height: 1.25;
+            word-break: keep-all;           /* breaks at the comma, not inside 月球 */
+        }
+        .login__lede {
+            font-family: var(--font-sans);
+            font-weight: 300;
+            font-size: 1.02rem;
+            line-height: 1.7;
+            color: rgba(246, 241, 231, 0.78);
+            margin: 0 0 var(--space-xl);
+            animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+        }
+        .login__form { animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both; }
+
+        /* Two words, not a segmented control: the one in use is underlined */
+        .login .auth-tabs {
+            display: flex;
+            gap: var(--space-lg);
+            background: none;
+            border: 0;
+            border-bottom: 1px solid rgba(246, 241, 231, 0.16);
+            padding: 0;
+            margin: 0 0 var(--space-lg);
+        }
+        .login .auth-tab {
+            flex: none;
+            background: none;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 0 0 12px;
+            margin-bottom: -1px;
+            border-bottom: 2px solid transparent;
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: rgba(246, 241, 231, 0.6);
+            cursor: pointer;
+            transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .login .auth-tab:hover { color: #ffffff; }
+        .login .auth-tab.active { color: #ffffff; border-bottom-color: #f07d2a; }
+        .login .auth-tab:focus-visible { outline: 2px solid #f07d2a; outline-offset: 4px; }
+
+        .login .form-group { margin-bottom: var(--space-md); }
+        .login .form-label {
+            display: block;
+            font-family: var(--font-heading);
+            font-size: 0.92rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            text-transform: none;
+            color: rgba(246, 241, 231, 0.82);
+            margin-bottom: 8px;
+        }
+        .login .form-input {
+            width: 100%;
+            height: 50px;
+            padding: 0 16px;
+            background: rgba(14, 18, 24, 0.86);
+            border: 1px solid rgba(246, 241, 231, 0.22);
+            border-radius: 3px;
+            color: #ffffff;
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            transition: border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .login .form-input:hover { border-color: rgba(246, 241, 231, 0.4); }
+        .login .form-input:focus {
+            outline: none;
+            border-color: #f07d2a;
+            box-shadow: 0 0 0 3px rgba(240, 125, 42, 0.28);
+        }
+        .login__hint {
+            display: none;
+            margin-top: 6px;
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            color: rgba(246, 241, 231, 0.6);
+        }
+        .auth-tabs:has(#tab-btn-register.active) ~ form .login__hint { display: block; }
+        .login .form-error {
+            margin: 0 0 var(--space-md);
+            padding: 10px 14px;
+            border: 0;
+            border-left: 3px solid #ff8a65;
+            background: rgba(255, 138, 101, 0.12);
+            color: #ffc4b0;
+            font-family: var(--font-heading);
+            font-size: 0.95rem;
+        }
+        .login .btn--primary {
+            width: 100%;
+            height: 54px;
+            margin-top: var(--space-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #f07d2a;
+            border: 0;
+            border-radius: 3px;
+            color: #1b1206;
+            font-family: var(--font-heading);
+            font-size: 0.95rem;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .login .btn--primary::after {
+            content: '→';
+            font-weight: 600;
+            letter-spacing: 0;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .login .btn--primary:hover:not(:disabled) { background: #ff9147; }
+        .login .btn--primary:hover:not(:disabled)::after { transform: translateX(4px); }
+        .login .btn--primary:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+        .login .btn--primary:disabled { opacity: 0.7; cursor: progress; }
+        .login .btn--primary:disabled::after { content: none; }
+
+        .login-credit {
+            position: fixed;
+            right: clamp(24px, 4vw, 48px);
+            bottom: 20px;
+            z-index: 1;
+            max-width: 46em;
+            margin: 0;
+            text-align: right;
+            font-family: var(--font-heading);
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: rgba(246, 241, 231, 0.62);
+            animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.8s both;
+        }
+
+        .login-page .lang-select--floating {
+            top: calc(clamp(28px, 4vw, 48px) + 1px);
+            right: clamp(24px, 4vw, 48px);
+            background: rgba(6, 8, 11, 0.55);
+            border-color: rgba(246, 241, 231, 0.3);
+        }
+        .login-page .lang-select--floating:hover { border-color: rgba(246, 241, 231, 0.6); }
+        .login-page .lang-select__icon { color: #ffb27a; }
+        .login-page .lang-select__menu { color: #f6f1e7; }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        /* --- Phones and narrow windows: the photo on top, the form below --- */
+        @media (max-width: 1099px) {
+            .login-photo {
+                position: relative;
+                margin-top: 76px;
+                /* Half the screen, but on a wide short window tall enough
+                   that the frame is not cropped above the crater's name */
+                height: min(max(50vh, 56.25vw), 70vh);
+                height: min(max(50svh, 56.25vw), 70svh);
+                --fx: 0.5;
+                --fy: 0.5;
+            }
+            .login-photo::after {
+                background:
+                    linear-gradient(0deg, #06080b 0%, rgba(6, 8, 11, 0) 35%),
+                    linear-gradient(180deg, #06080b 0%, rgba(6, 8, 11, 0) 12%);
+            }
+            .login-notes .peaks { display: none; }
+            .login {
+                position: static;
+                min-height: 0;
+                padding-top: 0;
+                margin-top: -32px;
+            }
+            .login__brand { position: absolute; top: 22px; left: clamp(24px, 6vw, 96px); }
+            .login__body { position: relative; margin-top: 0; }
+            .login-page .lang-select--floating { position: absolute; top: 20px; }
+            .login-credit {
+                position: static;
+                text-align: left;
+                padding: 0 clamp(24px, 6vw, 96px) var(--space-lg);
+            }
+        }
+
+        /* Reduced motion: everything in place at once, nothing drifting */
+        @media (prefers-reduced-motion: reduce) {
+            .login-photo__frame,
+            .login-photo__frame img,
+            .login__brand, .login__title, .login__lede, .login__form, .login-credit,
+            .login-notes text { animation: none; opacity: 1; }
+            .login-notes .pen { animation: none; stroke-dashoffset: 0; }
         }
     </style>
 </head>
-<body>
-<div class="sky-live" aria-hidden="true">
-    <object data="/static/background-live.svg?v=3" type="image/svg+xml" tabindex="-1" aria-hidden="true"></object>
-</div>
-<div class="login-lobby">
-    <div class="login-lobby__brand"><span class="navbar__brand-icon navbar__brand-icon--lg" aria-hidden="true"></span> LunaLab</div>
-    <p class="login-lobby__tagline">Sign in to access lunar impact simulations and mission challenges.</p>
-
-    <div class="modal-card">
-        <div class="modal-header">
-            <div class="modal-title">Commander Terminal</div>
-        </div>
-        <div class="auth-tabs">
-            <button type="button" class="auth-tab active" id="tab-btn-login" onclick="switchAuthTab('login')">Sign In</button>
-            <button type="button" class="auth-tab" id="tab-btn-register" onclick="switchAuthTab('register')">Register New Commander</button>
-        </div>
-        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
-            <div class="form-group" style="margin-bottom: var(--space-md);">
-                <label class="form-label" for="auth-username">Commander Call-sign (Username)</label>
-                <input type="text" id="auth-username" class="form-input" placeholder="e.g. ApolloCommander" required minlength="2" maxlength="30" autofocus>
-            </div>
-            <div class="form-group" style="margin-bottom: var(--space-lg);">
-                <label class="form-label" for="auth-password">Security Password</label>
-                <input type="password" id="auth-password" class="form-input" placeholder="••••••••" required>
-            </div>
-            <div id="auth-error" class="form-error hidden" style="margin-bottom: var(--space-md);"></div>
-            <button type="submit" class="btn btn--primary" id="auth-submit-btn" style="width: 100%;">Sign In</button>
-        </form>
+<body class="login-page">
+<figure class="login-photo" aria-label="The crater Copernicus, photographed from lunar orbit">
+    <div class="login-photo__frame">
+        <img src="/static/photos/copernicus-1600.jpg"
+             srcset="/static/photos/copernicus-1600.jpg 1600w, /static/photos/copernicus-2880.jpg 2880w"
+             sizes="(max-width: 1099px) 180vw, 100vw" alt="" width="2880" height="1620" fetchpriority="high">
+        <!-- In the photo's own pixels (2880x1620): the crater's centre is at
+             (1901, 810) and its rim about 1035 across; see the build script -->
+        <svg class="login-notes" viewBox="0 0 2880 1620" aria-hidden="true">
+            <path class="pen loop" pathLength="1" d="M2137 293C2123 288 2080 274 2050 267C2021 259 1991 252 1960 247C1930 243 1898 240 1867 241C1836 241 1804 245 1774 252C1743 259 1713 269 1684 281C1655 292 1627 307 1600 322C1573 337 1546 353 1521 371C1495 389 1470 408 1447 429C1424 450 1402 473 1384 498C1365 522 1348 549 1335 577C1321 605 1311 634 1303 664C1294 693 1289 723 1286 754C1283 784 1282 814 1285 844C1287 874 1292 904 1300 933C1308 962 1319 990 1332 1017C1345 1044 1361 1069 1377 1094C1394 1118 1412 1142 1430 1165C1449 1188 1468 1211 1488 1233C1509 1255 1530 1277 1554 1297C1578 1317 1604 1336 1632 1350C1660 1365 1691 1377 1722 1385C1753 1393 1787 1397 1819 1399C1851 1401 1884 1399 1916 1397C1948 1394 1980 1390 2012 1384C2043 1378 2075 1371 2106 1361C2136 1352 2167 1340 2196 1326C2224 1311 2252 1294 2277 1275C2302 1255 2325 1233 2346 1209C2367 1186 2386 1161 2403 1135C2420 1110 2436 1083 2450 1056C2464 1029 2476 1001 2487 972C2497 944 2505 914 2511 885C2517 855 2520 824 2521 794C2522 764 2521 733 2518 703C2514 673 2509 642 2501 612C2494 582 2484 552 2471 523C2458 495 2442 466 2423 441C2403 416 2380 393 2355 373C2330 353 2301 336 2273 321C2244 307 2214 295 2184 284C2154 273 2124 263 2094 255C2063 246 2033 237 2001 231C1970 225 1938 220 1906 218C1873 217 1824 221 1808 222"/>
+            <g class="note-en">
+                <text class="name" x="1832" y="172" text-anchor="end">Copernicus</text>
+                <text class="size" x="1872" y="168">93 km</text>
+            </g>
+            <g class="note-zh">
+                <text class="name" x="1850" y="168" text-anchor="end">哥白尼坑</text>
+                <text class="size" x="1886" y="166">93 公里</text>
+            </g>
+            <g class="peaks">
+                <path class="pen arrow" pathLength="1" d="M2425 1118C2350 1050 2160 930 1992 852"/>
+                <path class="pen arrow-head" pathLength="1" d="M2016 884L1992 852L2032 850"/>
+                <g class="note-en">
+                    <text x="2440" y="1180">central peaks:</text>
+                    <text x="2440" y="1244">the floor</text>
+                    <text x="2440" y="1308">sprang back up</text>
+                </g>
+                <g class="note-zh">
+                    <text x="2440" y="1180">中央峰：</text>
+                    <text x="2440" y="1244">坑底反彈</text>
+                    <text x="2440" y="1308">隆起而成</text>
+                </g>
+            </g>
+        </svg>
     </div>
-</div>
+</figure>
 
-<script src="/static/i18n.js?v=7"></script>
+<main class="login">
+    <div class="login__brand"><span class="navbar__brand-icon navbar__brand-icon--lg" aria-hidden="true"></span>LunaLab</div>
+
+    <div class="login__body">
+        <h1 class="login__title">Something hit the Moon <em>here</em>.</h1>
+        <p class="login__lede">
+            This is Copernicus, 93 km across and about 800 million years old.
+            LunaLab works out what kind of rock leaves a hole like this. Sign in and try it.
+        </p>
+
+        <div class="login__form">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tab-btn-login" onclick="switchAuthTab('login')">Sign In</button>
+                <button type="button" class="auth-tab" id="tab-btn-register" onclick="switchAuthTab('register')">Create Account</button>
+            </div>
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label" for="auth-username">Username</label>
+                    <input type="text" id="auth-username" class="form-input" autocomplete="username"
+                           required minlength="2" maxlength="30">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="auth-password">Password</label>
+                    <input type="password" id="auth-password" class="form-input" autocomplete="current-password" required>
+                    <p class="login__hint">At least 8 characters.</p>
+                </div>
+                <div id="auth-error" class="form-error hidden"></div>
+                <button type="submit" class="btn btn--primary" id="auth-submit-btn">Sign In</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<p class="login-credit">
+    Copernicus crater, 9.6° N 20.1° W. Lunar Reconnaissance Orbiter Wide Angle Camera mosaic,
+    NASA/GSFC/Arizona State University.
+</p>
+
+<script src="/static/i18n.js?v=8"></script>
 <script src="/static/app.js?v=14"></script>
+<script>
+    // The cursor in the first field, but only where the whole page fits on
+    // one screen: in the stacked layout focusing it would scroll the photo away
+    if (matchMedia('(min-width: 1100px)').matches) {
+        document.getElementById('auth-username').focus({ preventScroll: true });
+    }
+</script>
 </body>
 </html>

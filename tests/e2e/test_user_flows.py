@@ -507,7 +507,9 @@ def test_lobby_login_and_titles_hold_still_for_reduced_motion(browser, server):
     page = ctx.new_page()
     try:
         goto(page, f"{base}/login")
-        assert page.evaluate("getComputedStyle(document.querySelector('.sky-live')).display") == "none"
+        # The photograph holds still, with its notes already drawn
+        assert page.evaluate("getComputedStyle(document.querySelector('.login-photo__frame')).animationName") == "none"
+        assert page.evaluate("getComputedStyle(document.querySelector('.login-notes .loop')).strokeDashoffset") == "0px"
         register(page, base, open_login=False)
         wait_url(page, f"{base}/")
         page.wait_for_load_state("load")
@@ -550,6 +552,40 @@ def test_page_titles_drop_in_letter_by_letter_and_come_back_whole(page, server):
     assert title.inner_text().strip().lower() == "rewritten"
     assert title.get_attribute("translate") is None
     assert errors == []
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (1920, 1000), (1100, 800), (390, 844)])
+def test_login_photo_covers_its_box_and_keeps_the_crater_in_view(browser, server, width, height):
+    """The frame is cropped like a cover image but held on the crater: at any
+    window shape it leaves no edge showing, and the crater and its name stay
+    inside the photo's box (reduced motion, so nothing is mid-animation)."""
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    try:
+        goto(page, f"{server['base']}/login")
+        page.wait_for_function("document.querySelector('.login-photo img').complete")
+        r = page.evaluate("""() => {
+            const rect = el => el.getBoundingClientRect().toJSON();
+            const name = [...document.querySelectorAll('.login-notes .name')]
+                .find(el => el.getClientRects().length);
+            return { box: rect(document.querySelector('.login-photo')),
+                     frame: rect(document.querySelector('.login-photo__frame')),
+                     name: rect(name) };
+        }""")
+        box, frame, name = r["box"], r["frame"], r["name"]
+        # No edge of the photo inside its box
+        assert frame["left"] <= box["left"] + 0.5 and frame["right"] >= box["right"] - 0.5
+        assert frame["top"] <= box["top"] + 0.5 and frame["bottom"] >= box["bottom"] - 0.5
+        # The crater's centre (66% across, half way down the frame) is in the box
+        cx = frame["left"] + 0.66 * frame["width"]
+        cy = frame["top"] + 0.5 * frame["height"]
+        assert box["left"] < cx < box["right"] and box["top"] < cy < box["bottom"]
+        # Its name is not cut off
+        assert name["left"] >= box["left"] and name["right"] <= box["right"]
+        assert name["top"] >= box["top"]
+    finally:
+        ctx.close()
 
 
 def test_navbar_groups_open_on_hover_and_from_the_keyboard(page, server):
