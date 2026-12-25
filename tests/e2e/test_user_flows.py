@@ -10,6 +10,7 @@ so the unit suite still runs anywhere.  Run just these with:
     pytest tests/e2e -v
 """
 
+import json
 import os
 import re
 import socket
@@ -272,7 +273,89 @@ def test_a_new_player_s_page_shows_level_one_and_where_to_start(page, server):
     assert page.get_attribute("#home-level-bar", "aria-valuenow") == "0"
     assert page.is_hidden("#home-latest") and page.is_hidden("#home-recent")
     assert page.get_attribute("#home-empty a", "href") == "/moon"
+    # Every mission, easiest first, none tried yet, and where to begin
+    page.wait_for_selector("#home-missions:not([hidden])")
+    missions = page.eval_on_selector_all(".home-mission", "els => els.map(e => e.dataset.mission)")
+    assert missions == ["apollo_tranquillity", "tycho_crater", "grazing_skimmer", "dinosaur_extinction"]
+    assert page.locator(".home-mission--tried").count() == 0
+    assert page.locator(".home-mission__meta:has-text('Not tried yet')").count() == 4
+    assert page.text_content("#home-missions-next").startswith("Start with the easiest:")
+    assert page.get_attribute("#home-missions-next-link", "href") == "/challenge?mission=apollo_tranquillity"
+    # No background jobs, so no panel for them
+    page.wait_for_load_state("networkidle")
+    assert page.is_hidden("#home-jobs")
     assert errors == []
+
+
+def test_your_own_page_follows_your_missions_and_background_jobs(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/home")
+    page.wait_for_load_state("networkidle")
+    # Grade S on the easiest mission, and a batch job sent off
+    page.evaluate("""() => apiPost('/api/challenges/apollo_tranquillity/run',
+        {simulation: {impactor_diameter: 5, impact_velocity: 16000, impact_angle: 45}})""")
+    page.evaluate("() => apiPost('/api/jobs', {type: 'inference_batch', params: {crater_diameters: [18.8]}})")
+
+    # The first answer about the jobs says it is still running: the page
+    # asks again on its own until it is done
+    asked = []
+    def first_still_running(route):
+        asked.append(route.request.url)
+        if len(asked) > 1:
+            return route.continue_()
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"jobs": [{
+            "id": 1, "type": "inference_batch", "status": "running", "progress": 0.4,
+            "cancel_requested": False, "params": {}, "created_at": "2026-12-25T00:00:00+00:00"}]}))
+    page.route("**/api/jobs", first_still_running)
+
+    goto(page, f"{base}/home")
+    page.wait_for_selector("#home-jobs:not([hidden]) .home-job__percent:text-is('40%')")
+    assert page.get_attribute(".home-job a", "href") == "/batch"
+    assert page.text_content(".home-job a") == "Batch Inference"
+    page.wait_for_selector("#home-jobs-list [data-status]:text-is('succeeded')")
+    assert page.locator(".home-job__percent").count() == 0
+    assert len(asked) >= 2
+
+    # The mission is ticked off with its grade; next is the easiest not tried
+    page.wait_for_selector(".home-mission--tried[data-mission='apollo_tranquillity']")
+    assert page.text_content(".home-mission--tried .home-mission__grade") == "S"
+    assert page.locator(".home-mission--tried").count() == 1
+    assert page.text_content("#home-missions-next").startswith("Next:")
+    page.click("#home-missions-next-link")
+    wait_url(page, f"{base}/challenge?mission=tycho_crater")
+    page.wait_for_function("document.getElementById('mission-title').textContent === 'Mission 1: Replicate Tycho Crater'")
+    assert errors == []
+
+
+def test_next_mission_once_every_one_is_tried(page, server):
+    """All tried: next is the easiest still short of S; all at S, there is no next."""
+    base = server["base"]
+    register(page, base)
+    wait_url(page, f"{base}/home")
+    page.wait_for_selector("#home-missions:not([hidden])")     # the page's own answer is in
+    tried = """grades => renderMissions(grades.map((grade, i) => ({challenge_id: 'm' + i,
+        title: 'Mission ' + i, difficulty: 'Easy', stars: i + 1, attempts: 2, best_grade: grade,
+        last_attempt_at: null})))"""
+    page.evaluate(tried, ["S", "B", "A"])
+    assert page.text_content("#home-missions-next").startswith("Next:")
+    assert page.get_attribute("#home-missions-next-link", "href") == "/challenge?mission=m1"
+    page.evaluate(tried, ["S", "S", "S"])
+    assert page.text_content("#home-missions-next") == "Every mission is at grade S."
+    assert page.locator("#home-missions-next-link").count() == 0
+
+
+def test_a_challenge_link_opens_that_mission(page, server):
+    base = server["base"]
+    register(page, base)
+    wait_url(page, f"{base}/home")
+    goto(page, f"{base}/challenge?mission=grazing_skimmer")
+    page.wait_for_function("document.getElementById('mission-title').textContent === 'Mission 2: Low-Angle Grazing Impact'")
+    assert "active" in page.get_attribute("#ch-card-grazing_skimmer", "class")
+    # A name it does not know: the first mission, as without one
+    goto(page, f"{base}/challenge?mission=nope")
+    page.wait_for_function("document.getElementById('mission-title').textContent === 'Mission 1: Replicate Tycho Crater'")
 
 
 def test_your_own_page_picks_up_your_latest_experiment(page, server):

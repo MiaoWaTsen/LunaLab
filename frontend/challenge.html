@@ -216,7 +216,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=13"></script>
+<script src="/static/i18n.js?v=14"></script>
 <script src="/static/app.js?v=19"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
@@ -283,8 +283,11 @@ function renderChallengeCards() {
     });
 
     if (challenges.length > 0) {
-        // Preselected for convenience: do not scroll the mission list away
-        selectChallenge(challenges[0].id, false);
+        // The mission named in the address (?mission=, from your own page)
+        // opens at the workbench; else the first is preselected, for
+        // convenience, without scrolling the mission list away
+        const named = challenges.find(c => c.id === new URLSearchParams(window.location.search).get('mission'));
+        selectChallenge((named || challenges[0]).id, Boolean(named));
     }
 }
 

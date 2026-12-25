@@ -81,16 +81,93 @@
             color: var(--text-secondary);
         }
 
+        /* Your runs, and beside them (below them on a narrow screen) the
+           missions and background jobs; the tools under both */
         .home-grid {
             display: grid;
             gap: var(--space-2xl);
         }
-        .home-main {
+        @media (min-width: 1024px) {
+            .home-grid { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); }
+            /* The narrower column still takes the three figures in a row
+               where they fit, rather than stacking them one under another */
+            .home-latest .results-grid { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+        }
+        .home-main, .home-side {
             display: grid;
             align-content: start;
             gap: var(--space-2xl);
             min-width: 0;      /* the table may scroll inside its column, not widen it */
         }
+
+        /* Missions, easiest first: a dot filled in once tried */
+        .home-missions__list, .home-jobs__list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            border-bottom: 1px solid var(--border-primary);
+        }
+        .home-mission {
+            display: grid;
+            grid-template-columns: 0.7rem minmax(0, 1fr);
+            column-gap: var(--space-sm);
+            row-gap: 2px;
+            padding: var(--space-sm) 0;
+            border-top: 1px solid var(--border-primary);
+            line-height: 1.45;
+        }
+        .home-mission__dot {
+            width: 9px;
+            height: 9px;
+            margin-top: 0.45em;
+            border: 1.5px solid var(--text-muted);
+            border-radius: 50%;
+        }
+        .home-mission--tried .home-mission__dot {
+            background: var(--accent-mark);
+            border-color: var(--accent-mark);
+        }
+        .home-mission__meta {
+            grid-column: 2;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .home-mission__meta > * + *::before {
+            content: "·";
+            margin: 0 0.5em;
+            color: var(--text-muted);
+        }
+        .home-mission__grade {
+            font-family: var(--font-heading);
+            font-weight: 900;
+            color: var(--text-heading);
+        }
+        .home-missions__next { margin-top: var(--space-md); }
+        .home-missions__next a::after { content: " →"; }
+
+        /* Background jobs: the latest of each kind, and how it stands */
+        .home-job {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0 var(--space-md);
+            padding: var(--space-sm) 0;
+            border-top: 1px solid var(--border-primary);
+        }
+        .home-job__state {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        .home-job__percent { margin-left: 0.6em; color: var(--text-secondary); }
+        .status--queued    { color: var(--text-muted); }
+        .status--running   { color: var(--accent-ink); }
+        .status--succeeded { color: var(--accent-emerald); }
+        .status--failed    { color: var(--accent-rose); }
+        .status--cancelled { color: var(--accent-amber); }
+
+        .home-tools { margin-top: var(--space-2xl); }
         .home-latest__meta {
             margin: calc(-1 * var(--space-md)) 0 var(--space-lg);
             color: var(--text-secondary);
@@ -259,18 +336,31 @@
                         <tbody id="home-recent-body"></tbody>
                     </table>
                 </section>
-
-                <section class="home-tools" aria-labelledby="home-tools-title">
-                    <h2 class="card__title" id="home-tools-title">Tools</h2>
-                    <dl class="home-tools__groups">
-                        <dt>Impact</dt>
-                        <dd><a href="/moon">3D Moon</a><a href="/experiment">Experiment</a><a href="/challenge">Challenges</a></dd>
-                        <dt>Reverse</dt>
-                        <dd><a href="/case-study">Case Study</a><a href="/inference">Inference</a><a href="/batch">Batch</a><a href="/equilibrium">Equilibrium</a><a href="/surface-age">Surface Age</a></dd>
-                    </dl>
-                </section>
             </div>
+
+            <aside class="home-side">
+                <section class="home-missions" id="home-missions" aria-labelledby="home-missions-title" hidden>
+                    <h2 class="card__title" id="home-missions-title">Challenges</h2>
+                    <ol class="home-missions__list" id="home-missions-list"></ol>
+                    <p class="home-missions__next" id="home-missions-next"></p>
+                </section>
+
+                <section class="home-jobs" id="home-jobs" aria-labelledby="home-jobs-title" hidden>
+                    <h2 class="card__title" id="home-jobs-title">Background jobs</h2>
+                    <ul class="home-jobs__list" id="home-jobs-list"></ul>
+                </section>
+            </aside>
         </div>
+
+        <section class="home-tools" aria-labelledby="home-tools-title">
+            <h2 class="card__title" id="home-tools-title">Tools</h2>
+            <dl class="home-tools__groups">
+                <dt>Impact</dt>
+                <dd><a href="/moon">3D Moon</a><a href="/experiment">Experiment</a><a href="/challenge">Challenges</a></dd>
+                <dt>Reverse</dt>
+                <dd><a href="/case-study">Case Study</a><a href="/inference">Inference</a><a href="/batch">Batch</a><a href="/equilibrium">Equilibrium</a><a href="/surface-age">Surface Age</a></dd>
+            </dl>
+        </section>
 
         <p class="home-intro-link"><a href="/?intro">What is LunaLab? Read the introduction</a></p>
     </main>
@@ -282,7 +372,7 @@
         </div>
     </footer>
 </div>
-<script src="/static/i18n.js?v=13"></script>
+<script src="/static/i18n.js?v=14"></script>
 <script src="/static/app.js?v=19"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
@@ -364,9 +454,90 @@ function renderExperiments(mine) {
 }
 
 // ---------------------------------------------------------------------------
+// Missions, easiest first: tried or not, the best grade, and which to try next
+// ---------------------------------------------------------------------------
+
+const missionUrl = id => `/challenge?mission=${encodeURIComponent(id)}`;
+// "Easy ⭐" is the word only here: the stars stay on the challenge page
+const levelWord = difficulty => difficulty.replace(/[^\p{L}\s-]/gu, '').trim();
+
+function renderMissions(progress) {
+    const missions = [...progress].sort((a, b) => a.stars - b.stars);
+    document.getElementById('home-missions-list').innerHTML = missions.map(m => `
+        <li class="home-mission${m.attempts ? ' home-mission--tried' : ''}" data-mission="${escapeHtml(m.challenge_id)}">
+            <span class="home-mission__dot" aria-hidden="true"></span>
+            <a href="${missionUrl(m.challenge_id)}">${escapeHtml(m.title)}</a>
+            <span class="home-mission__meta">
+                <span>${escapeHtml(levelWord(m.difficulty))}</span>
+                ${m.best_grade
+                    ? `<span>Best grade <b class="home-mission__grade" translate="no">${escapeHtml(m.best_grade)}</b></span>`
+                    : m.attempts ? '' : '<span>Not tried yet</span>'}
+            </span>
+        </li>`).join('');
+
+    // Next: the easiest not tried yet, else the easiest still short of S
+    const untried = missions.filter(m => !m.attempts);
+    const next = untried[0] || missions.find(m => m.best_grade !== 'S');
+    const line = document.getElementById('home-missions-next');
+    if (!next) {
+        line.textContent = 'Every mission is at grade S.';
+    } else {
+        const lead = untried.length === missions.length ? 'Start with the easiest:' : 'Next:';
+        line.innerHTML = `${lead} <a id="home-missions-next-link" href="${missionUrl(next.challenge_id)}">${escapeHtml(next.title)}</a>`;
+    }
+    document.getElementById('home-missions').hidden = missions.length === 0;
+}
+
+// ---------------------------------------------------------------------------
+// Background jobs: the latest of each kind (its page opens on that one),
+// asked again every few seconds while one is queued or running
+// ---------------------------------------------------------------------------
+
+const JOB_PAGES = {
+    inference_batch: { name: 'Batch Inference', url: '/batch' },
+    crater_equilibrium: { name: 'Crater Equilibrium', url: '/equilibrium' },
+};
+const JOB_ACTIVE = ['queued', 'running'];
+const JOB_POLL_MS = 3000;
+let jobTimer = null;
+
+function renderJobs(jobs) {
+    const latest = [];               // the list is newest first
+    for (const job of jobs) {
+        if (JOB_PAGES[job.type] && !latest.some(j => j.type === job.type)) latest.push(job);
+    }
+    document.getElementById('home-jobs-list').innerHTML = latest.map(job => {
+        const page = JOB_PAGES[job.type];
+        const status = job.cancel_requested && job.status === 'running' ? 'cancelling' : job.status;
+        const percent = job.status === 'running'
+            ? `<span class="home-job__percent" translate="no">${Math.round(job.progress * 100)}%</span>` : '';
+        return `
+            <li class="home-job" data-job-type="${escapeHtml(job.type)}">
+                <a href="${page.url}">${page.name}</a>
+                <span class="home-job__state"><span class="status status--${escapeHtml(job.status)}" data-status>${escapeHtml(status)}</span>${percent}</span>
+            </li>`;
+    }).join('');
+    document.getElementById('home-jobs').hidden = latest.length === 0;
+    return latest.some(job => JOB_ACTIVE.includes(job.status));
+}
+
+async function loadJobs({ quiet = false } = {}) {
+    clearTimeout(jobTimer);
+    let jobs;
+    try {
+        jobs = (await apiGet('/api/jobs', { quiet })).jobs;
+    } catch (err) {
+        console.warn('Could not load your background jobs:', err);
+        return;
+    }
+    if (renderJobs(jobs)) jobTimer = setTimeout(() => loadJobs({ quiet: true }), JOB_POLL_MS);
+}
+
+// ---------------------------------------------------------------------------
 // Wiring: app.js shows the stored profile at once and the checked one after
-// /api/auth/me (each time it fires lunalab:navuser); the experiments arrive
-// on their own.  A language switch rewrites the times and dates.
+// /api/auth/me (each time it fires lunalab:navuser); the experiments, the
+// missions and the jobs arrive on their own.  A language switch rewrites the
+// times and dates.
 // ---------------------------------------------------------------------------
 
 let experiments = null;
@@ -396,6 +567,19 @@ document.addEventListener('lunalab:languagechange', render);
     }
     render();
 })();
+
+(async () => {
+    let progress;
+    try {
+        progress = (await apiGet('/api/challenges/progress')).progress;
+    } catch (err) {
+        console.warn('Could not load your missions:', err);   // as for the experiments
+        return;
+    }
+    renderMissions(progress);
+})();
+
+loadJobs();
 </script>
 </body>
 </html>

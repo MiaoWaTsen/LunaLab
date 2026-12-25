@@ -642,6 +642,12 @@
 "All experiments": [null, "全部實驗"],
 "Type": [null, "類型"],
 "Tools": [null, "工具"],
-"What is LunaLab? Read the introduction": [null, "LunaLab 是什麼？看看介紹"]
+"What is LunaLab? Read the introduction": [null, "LunaLab 是什麼？看看介紹"],
+"Background jobs": [null, "背景任務"],
+"Best grade": [null, "最佳等級"],
+"Not tried yet": [null, "還沒挑戰"],
+"Next: <0/>": [null, "下一個：<0/>"],
+"Start with the easiest: <0/>": [null, "從最簡單的開始：<0/>"],
+"Every mission is at grade S.": [null, "每個任務都拿到 S 了。"]
 }
 }
