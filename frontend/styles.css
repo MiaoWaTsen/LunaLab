@@ -1359,6 +1359,39 @@ html[lang^="zh"] .footer__credit { word-break: keep-all; }   /* breaks at 。，
     font-size: 0.75rem;
 }
 
+/* Signed out (the lobby): "Sign in" in words, "Sign up" in the orange,
+   both to the sign-in page, set like the navbar's own links */
+.nav-auth {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.nav-auth a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+.nav-auth__signin {
+    padding: 0 12px;
+    color: #ffffff;
+}
+.nav-auth__signin:hover { color: var(--accent); }
+/* Dark text on the orange: 6.8:1 */
+.nav-auth__signup {
+    padding: 0 16px;
+    background: var(--accent);
+    color: #1b1206;
+}
+.nav-auth__signup:hover { background: #ff9147; }
+
 /* --- Screen Shake FX ------------------------------------------------- */
 @keyframes cosmicShake {
     0% { transform: translate(0, 0); }
@@ -1708,6 +1741,9 @@ html[lang^="zh"] .footer__credit { word-break: keep-all; }   /* breaks at 。，
        the menu laid invisibly over it so a tap still opens it */
     .navbar--js .navbar__brand { font-size: 0; gap: 0; }
     .navbar--js .navbar__toggle { letter-spacing: 0.03em; padding: 8px 8px; gap: 8px; }
+    .nav-auth a { letter-spacing: 0.03em; }
+    .nav-auth__signin { padding: 0 8px; }
+    .nav-auth__signup { padding: 0 10px; }
     .navbar__inner .lang-select { position: relative; padding: 6px 9px; }
     .navbar__inner .lang-select__menu {
         position: absolute;

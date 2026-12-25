@@ -16,6 +16,8 @@
 "Loading": [null, "載入中"],
 "Logout": [null, "登出"],
 "Sign In": [null, "登入"],
+"Sign in": [null, "登入"],
+"Sign up": [null, "註冊"],
 "LunaLab v0.2.0 — Collins-Pike Lunar Crater Scaling Model · Educational prototype": [null, "LunaLab v0.2.0 — Collins-Pike 月球撞擊坑尺度模型 · 教學用原型"],
 "LunaLab v0.2.0 — Scientific Impact Simulation & Mission Challenges": [null, "LunaLab v0.2.0 — 科學撞擊模擬與任務挑戰"],
 "LunaLab — Batch Inference": [null, "LunaLab — 批次反演"],

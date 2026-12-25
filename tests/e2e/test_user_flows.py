@@ -114,20 +114,56 @@ def register(page, base, open_login=True):
     return username
 
 
-def test_unauthenticated_visit_logs_in_to_the_lobby(page, server):
-    """Signing in lands in the lobby, not back on the page that sent you to log in."""
+def test_the_lobby_is_open_without_an_account(page, server):
+    """Anyone can read the lobby; its navbar offers a way in and a way to sign up."""
     base = server["base"]
-    goto(page, f"{base}/experiment")
-    wait_url(page, f"{base}/login")
-    register(page, base, open_login=False)
+    errors = _collect_errors(page)
+    goto(page, f"{base}/")
+    page.wait_for_selector(".nav-auth__signup")
+    page.wait_for_load_state("networkidle")
+    assert page.url == f"{base}/"
+    assert page.get_attribute(".nav-auth__signin", "href") == "/login"
+    page.click(".nav-auth__signup")
+    wait_url(page, f"{base}/login?tab=register")
+    page.wait_for_selector("#tab-btn-register.active")
+    # The name on the sign-in page goes back to the lobby
+    page.click(".login__brand")
     wait_url(page, f"{base}/")
+    assert errors == []
 
 
-def test_an_old_login_link_with_next_still_lands_in_the_lobby(page, server):
+def test_a_feature_in_the_lobby_asks_you_to_sign_in_then_opens(page, server):
+    """Straight to the sign-in page, without opening the feature first, and on to it after."""
     base = server["base"]
-    goto(page, f"{base}/login?next=%2Fexperiment")
+    goto(page, f"{base}/")
+    page.wait_for_selector(".nav-auth")
+    opened = []
+    page.on("framenavigated", lambda frame: frame == page.main_frame and opened.append(frame.url))
+    page.click("#btn-start")                       # "Pick a spot on the Moon"
+    wait_url(page, f"{base}/login?next=%2Fmoon")
+    assert f"{base}/moon" not in opened
     register(page, base, open_login=False)
+    wait_url(page, f"{base}/moon")
+
+
+def test_a_page_opened_signed_out_returns_there_after_signing_in(page, server):
+    base = server["base"]
+    goto(page, f"{base}/history")
+    wait_url(page, f"{base}/login?next=%2Fhistory")
+    register(page, base, open_login=False)
+    wait_url(page, f"{base}/history")
+
+
+def test_logging_out_leaves_you_in_the_open_lobby(page, server):
+    base = server["base"]
+    register(page, base)
     wait_url(page, f"{base}/")
+    goto(page, f"{base}/history")
+    page.locator(".user-badge").hover()
+    page.click("#nav-user button:has-text('Logout')")
+    wait_url(page, f"{base}/")
+    page.wait_for_selector(".nav-auth__signin")
+    assert page.evaluate("localStorage.getItem('lunalab_token')") is None
 
 
 def test_tycho_preset_produces_complex_crater(page, server):
@@ -160,7 +196,27 @@ def test_expired_session_returns_to_login(page, server):
     conn.commit()
     conn.close()
     goto(page, f"{base}/experiment")
-    wait_url(page, f"{base}/login")
+    wait_url(page, f"{base}/login?next=%2Fexperiment")
+    # Signing in again picks up where the session ran out
+    register(page, base, open_login=False)
+    wait_url(page, f"{base}/experiment")
+
+
+def test_an_expired_session_on_the_lobby_only_shows_the_way_in(page, server):
+    import sqlite3
+    base = server["base"]
+    register(page, base)
+    wait_url(page, f"{base}/")
+    page.wait_for_load_state("networkidle")       # see test_expired_session_returns_to_login
+    conn = sqlite3.connect(server["db"])
+    conn.execute("UPDATE user_sessions SET expires_at = '2000-01-01T00:00:00+00:00'")
+    conn.commit()
+    conn.close()
+    goto(page, f"{base}/")
+    page.wait_for_selector(".nav-auth__signin")
+    page.wait_for_load_state("networkidle")
+    assert page.url == f"{base}/"
+    assert page.evaluate("localStorage.getItem('lunalab_token')") is None
 
 
 def test_challenge_run_updates_records_table(page, server):
@@ -188,10 +244,14 @@ def test_navigating_away_mid_auth_check_keeps_session(page, server):
     assert "/login" not in page.url
 
 
-def test_login_next_param_cannot_redirect_off_site(page, server):
-    """Test plan B-12: an open redirect via ?next=//evil.com must land on /."""
+@pytest.mark.parametrize("next_param", [
+    "//evil.example", "%2F%2Fevil.example", "/%5Cevil.example", "/%09/evil.example",
+    "https://evil.example", "javascript:alert(1)", "/login",
+])
+def test_login_next_param_cannot_redirect_off_site(page, server, next_param):
+    """Test plan B-12: an open redirect via ?next= must land on / instead."""
     base = server["base"]
-    goto(page, f"{base}/login?next=//evil.example")
+    goto(page, f"{base}/login?next={next_param}")
     register(page, base, open_login=False)
     wait_url(page, f"{base}/")
 

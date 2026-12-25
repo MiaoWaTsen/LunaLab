@@ -41,25 +41,84 @@ function setStoredUser(user) {
 }
 
 // ---------------------------------------------------------------------------
-// Login guard — every page except /login requires a session
+// Login guard — the lobby and the sign-in page are open to everyone; every
+// other page needs a session, and sends you to sign in first
 // ---------------------------------------------------------------------------
 
 const LOGIN_PATH = '/login';
-// Signing in always lands in the lobby, whichever page sent you to log in
 const LOBBY_PATH = '/';
+const PUBLIC_PATHS = new Set([LOBBY_PATH, LOGIN_PATH]);
 
 function isLoginPage() {
     return window.location.pathname === LOGIN_PATH;
 }
 
-function redirectToLogin() {
-    if (isLoginPage()) return;
-    window.location.replace(LOGIN_PATH);
+function isPublicPage() {
+    return PUBLIC_PATHS.has(window.location.pathname);
 }
 
-if (!isLoginPage() && !getAuthToken()) {
+function currentPath() {
+    return window.location.pathname + window.location.search + window.location.hash;
+}
+
+// Where signing in may return to: a page of this site, never another site.
+// "//evil.example" and "/\evil.example" are other sites to a browser, so a
+// path must start with one slash, and the parsed URL must stay on this origin.
+function safeNextPath(next) {
+    if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
+        return null;
+    }
+    let url;
+    try {
+        url = new URL(next, window.location.origin);
+    } catch (_) {
+        return null;
+    }
+    if (url.origin !== window.location.origin || url.pathname === LOGIN_PATH) return null;
+    return url.pathname + url.search + url.hash;
+}
+
+// The sign-in page, remembering where to come back to (not for the lobby,
+// where signing in lands anyway); register: open it on "Create Account"
+function loginUrl(next, { register = false } = {}) {
+    const params = new URLSearchParams();
+    const path = safeNextPath(next);
+    if (path && path !== LOBBY_PATH) params.set('next', path);
+    if (register) params.set('tab', 'register');
+    const query = params.toString();
+    return query ? `${LOGIN_PATH}?${query}` : LOGIN_PATH;
+}
+
+// After signing in: the page that sent you (?next=), or the lobby
+function afterLoginPath() {
+    return safeNextPath(new URLSearchParams(window.location.search).get('next')) || LOBBY_PATH;
+}
+
+function redirectToLogin() {
+    if (isLoginPage()) return;
+    window.location.replace(loginUrl(currentPath()));
+}
+
+if (!isPublicPage() && !getAuthToken()) {
     redirectToLogin();
 }
+
+// Signed out on the lobby, a link to a page that needs an account goes
+// straight to the sign-in page (which then brings you on to it), rather
+// than opening the page only to be turned away from it.  A click that opens
+// a new tab is left alone: that tab is turned away and comes back the same way.
+document.addEventListener('click', e => {
+    if (getAuthToken() || !isPublicPage() || isLoginPage()) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest?.('a[href]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin || PUBLIC_PATHS.has(url.pathname) || url.pathname.startsWith('/static/')) {
+        return;
+    }
+    e.preventDefault();
+    window.location.assign(loginUrl(url.pathname + url.search + url.hash));
+});
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -120,12 +179,13 @@ async function apiRequest(method, path, body) {
 
     const res = await fetch(`${API_BASE}${path}`, opts);
 
-    // Session expired or revoked → back to the login lobby
+    // Session expired or revoked → sign in again, then back to this page.
+    // The lobby is open to everyone: it only shows the way in again.
     // (login/register return 401 for bad credentials, so skip those)
     if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
         setAuthToken(null);
         setStoredUser(null);
-        redirectToLogin();
+        if (!isPublicPage()) redirectToLogin();
     }
 
     if (!res.ok) {
@@ -540,7 +600,7 @@ async function handleAuthSubmit(e) {
         setAuthToken(res.token);
         setStoredUser(res.user);
         if (isLoginPage()) {
-            window.location.replace(LOBBY_PATH);
+            window.location.replace(afterLoginPath());
             return;
         }
         closeAuthModal();
@@ -564,7 +624,8 @@ async function logoutCommander() {
     } catch (_) {}
     setAuthToken(null);
     setStoredUser(null);
-    window.location.replace(LOGIN_PATH);
+    // The lobby is open without an account, so that is where you are left
+    window.location.replace(LOBBY_PATH);
 }
 
 function escapeHtml(str) {
@@ -599,10 +660,12 @@ function updateNavUser() {
             </div>
         `;
     } else {
+        // Signed out (the lobby): two ways in, each to the sign-in page
         container.innerHTML = `
-            <button type="button" class="btn btn--secondary btn--sm" onclick="openAuthModal('login')" style="font-size: 0.8rem; padding: 4px 10px;">
-                Sign In
-            </button>
+            <div class="nav-auth">
+                <a href="${escapeHtml(loginUrl(currentPath()))}" class="nav-auth__signin">Sign in</a>
+                <a href="${escapeHtml(loginUrl(currentPath(), { register: true }))}" class="nav-auth__signup">Sign up</a>
+            </div>
         `;
     }
     // The phone Menu button names the current page, which may be in here
@@ -776,7 +839,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const me = await apiGet('/api/auth/me');
             setStoredUser(me);
             if (isLoginPage()) {
-                window.location.replace(LOBBY_PATH);
+                window.location.replace(afterLoginPath());
                 return;
             }
         } catch (_) {

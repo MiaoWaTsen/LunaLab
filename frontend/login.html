@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab: throw a rock at the Moon, or show it a real crater and ask what made it.">
     <title>LunaLab — Sign In</title>
-    <link rel="stylesheet" href="/static/styles.css?v=23">
+    <link rel="stylesheet" href="/static/styles.css?v=24">
     <!-- The handwriting of the notes on the photograph, as in the lobby -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,9 +141,16 @@
             font-size: 1.05rem;
             letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: #ffffff;
+            align-self: flex-start;
             animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
         }
+        /* The name goes back to the lobby, which is open without an account.
+           Written as heavily as styles.css's `main a:not(...)` rule, so this
+           one wins: no dotted underline under a name, and a hover orange
+           pale enough to read on the dark (that rule's is for white) */
+        main a.login__brand:not(.btn):not(.modebar-btn) { color: #ffffff; border-bottom: 0; }
+        main a.login__brand:not(.btn):not(.modebar-btn):hover { color: #ff9a4d; }
+        .login__brand:focus-visible { outline: 2px solid #f07d2a; outline-offset: 4px; }
         .login__body {
             width: min(100%, 440px);
             margin-top: clamp(48px, 13vh, 140px);
@@ -395,7 +402,7 @@
 </figure>
 
 <main class="login">
-    <div class="login__brand"><span class="navbar__brand-icon navbar__brand-icon--lg" aria-hidden="true"></span>LunaLab</div>
+    <a href="/" class="login__brand"><span class="navbar__brand-icon navbar__brand-icon--lg" aria-hidden="true"></span>LunaLab</a>
 
     <div class="login__body">
         <h1 class="login__title">Something hit the Moon <em>here</em>.</h1>
@@ -432,9 +439,12 @@
     NASA/GSFC/Arizona State University.
 </p>
 
-<script src="/static/i18n.js?v=10"></script>
-<script src="/static/app.js?v=16"></script>
+<script src="/static/i18n.js?v=11"></script>
+<script src="/static/app.js?v=17"></script>
 <script>
+    // "Sign up" in the lobby's navbar opens the form on its second tab
+    if (new URLSearchParams(location.search).get('tab') === 'register') switchAuthTab('register');
+
     // The cursor in the first field, but only where the whole page fits on
     // one screen: in the stacked layout focusing it would scroll the photo away
     if (matchMedia('(min-width: 1100px)').matches) {
