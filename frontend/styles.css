@@ -132,18 +132,29 @@ main a:not(.btn):not([class*="card"]):not(.modebar-btn):hover {
     border-bottom-color: transparent;
 }
 
-/* The ground: a lunar horizon at night (scripts/build_background.py),
-   fixed so the panel slides over it, under Massively's dot screen */
+/* The ground: the southern highlands round Clavius, seen from orbit and
+   dimmed (scripts/build_ground_photo.py), fixed so the panel slides over it.
+   A screen that small sees only a strip of it, so it gets the smaller file. */
 body::before {
     content: '';
     position: fixed;
     inset: 0;
+    background: url('photos/ground-2400.jpg?v=1') center / cover no-repeat, var(--ground);
+    pointer-events: none;
+    z-index: 0;
+}
+
+@media (max-width: 1280px) {
+    body::before { background-image: url('photos/ground-1280.jpg?v=1'); }
+}
+
+/* The lobby keeps its drawn horizon at night (scripts/build_background.py)
+   under Massively's dot screen: lobby.js lands the thrown rock on its ridge */
+body.lobby::before {
     background:
         radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.2px) 0 0 / 4px 4px,
         url('background.svg?v=1') center bottom / cover no-repeat,
         var(--ground);
-    pointer-events: none;
-    z-index: 0;
 }
 
 /* --- Layout --------------------------------------------------------- */
@@ -469,6 +480,12 @@ main.container {
     color: rgba(255, 255, 255, 0.85);
     font-size: 1.1rem;
     margin: 0 auto;
+}
+
+/* The ground is a photograph: a soft dark halo keeps the words off its rims */
+.intro .page-header__title,
+.intro .page-header__subtitle {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 28px rgba(10, 13, 17, 0.85);
 }
 
 .intro + main.container {
@@ -1144,6 +1161,19 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.55);
 }
+
+/* Whose photograph the ground is: a quiet line under the name */
+.footer__credit {
+    max-width: 44rem;
+    margin: var(--space-sm) auto 0;
+    font-weight: 400;
+    font-size: 0.78rem;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.55);
+}
+html[lang^="zh"] .footer__credit { word-break: keep-all; }   /* breaks at 。， not inside a name */
 
 /* --- Hero Section (Dashboard) --------------------------------------- */
 .hero {
