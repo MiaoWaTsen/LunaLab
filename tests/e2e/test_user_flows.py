@@ -749,6 +749,27 @@ def choose_language(page, code):
     page.wait_for_function("code => document.documentElement.lang === code", arg=code)
 
 
+def test_phone_menu_button_says_menu_in_the_chosen_language(browser, server):
+    """The lobby is none of the menu's pages, so the button says Menu: in Chinese too."""
+    base = server["base"]
+    ctx = browser.new_context(viewport={"width": 390, "height": 780})
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    label = "document.querySelector('.navbar__toggle').textContent.trim() === {!r}".format
+    try:
+        goto(page, f"{base}/")                      # signed out: the lobby is open
+        page.locator(".navbar__toggle").wait_for()
+        page.wait_for_function(label("Menu"))
+        choose_language(page, "zh-TW")
+        page.wait_for_function(label("選單"))
+        goto(page, f"{base}/")                      # chosen before the page loads
+        page.wait_for_function(label("選單"))
+        choose_language(page, "en")
+        page.wait_for_function(label("Menu"))
+    finally:
+        ctx.close()
+
+
 def test_language_button_translates_the_page_and_the_choice_persists(page, server):
     base = server["base"]
     register(page, base)

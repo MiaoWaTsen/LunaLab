@@ -502,58 +502,8 @@ function triggerScreenShake() {
 }
 
 // ---------------------------------------------------------------------------
-// Auth Modal & Navbar Status Widget
+// The sign-in page's form, and the user in the navbar
 // ---------------------------------------------------------------------------
-
-function openAuthModal(initialTab = 'login') {
-    let modal = document.getElementById('auth-modal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'auth-modal';
-        modal.className = 'modal-backdrop';
-        modal.innerHTML = `
-            <div class="modal-card">
-                <div class="modal-header">
-                    <div class="modal-title">
-                        Commander Terminal
-                    </div>
-                    <button class="modal-close" onclick="closeAuthModal()">✕</button>
-                </div>
-                <div class="auth-tabs">
-                    <button class="auth-tab ${initialTab === 'login' ? 'active' : ''}" id="tab-btn-login" onclick="switchAuthTab('login')">Sign In</button>
-                    <button class="auth-tab ${initialTab === 'register' ? 'active' : ''}" id="tab-btn-register" onclick="switchAuthTab('register')">Register New Commander</button>
-                </div>
-                <form id="auth-form" onsubmit="handleAuthSubmit(event)">
-                    <div class="form-group" style="margin-bottom: var(--space-md);">
-                        <label class="form-label" for="auth-username">Commander Call-sign (Username)</label>
-                        <input type="text" id="auth-username" class="form-input" placeholder="e.g. ApolloCommander" required minlength="2" maxlength="30">
-                    </div>
-                    <div class="form-group" style="margin-bottom: var(--space-lg);">
-                        <label class="form-label" for="auth-password">Security Password</label>
-                        <input type="password" id="auth-password" class="form-input" placeholder="••••••••" required>
-                    </div>
-                    <div id="auth-error" class="form-error hidden" style="margin-bottom: var(--space-md);"></div>
-                    <button type="submit" class="btn btn--primary" id="auth-submit-btn" style="width: 100%;">
-                        ${initialTab === 'login' ? 'Sign In' : 'Create Account'}
-                    </button>
-                </form>
-            </div>
-        `;
-        document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeAuthModal();
-        });
-    } else {
-        modal.classList.remove('hidden');
-    }
-    switchAuthTab(initialTab);
-    document.getElementById('auth-username').focus();
-}
-
-function closeAuthModal() {
-    const modal = document.getElementById('auth-modal');
-    if (modal) modal.classList.add('hidden');
-}
 
 let _currentAuthTab = 'login';
 function switchAuthTab(tab) {
@@ -599,16 +549,7 @@ async function handleAuthSubmit(e) {
 
         setAuthToken(res.token);
         setStoredUser(res.user);
-        if (isLoginPage()) {
-            window.location.replace(afterLoginPath());
-            return;
-        }
-        closeAuthModal();
-        updateNavUser();
-        showToast(`Welcome aboard, Commander ${res.user.username}!`, 'success');
-        
-        // Trigger event so open pages can refresh data if needed
-        window.dispatchEvent(new CustomEvent('auth-changed', { detail: res.user }));
+        window.location.replace(afterLoginPath());
     } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.remove('hidden');
@@ -688,13 +629,15 @@ function setupNavMenu() {
     toggle.setAttribute('aria-expanded', 'false');
     toggle.title = 'Menu';
     // The label repeats the active link, which i18n.js translates: copy it,
-    // and copy it again when the language changes, rather than translate twice
+    // and copy it again when the language changes, rather than translate twice.
+    // On a page that is none of the links (the lobby) it says Menu, translated here
     toggle.innerHTML = '<span class="navbar__toggle-bars" aria-hidden="true"></span>'
         + '<span class="navbar__toggle-label" translate="no"></span>';
     const label = toggle.querySelector('.navbar__toggle-label');
     // The current page may also be in the user menu (History)
     const syncLabel = () => {
-        label.textContent = nav.querySelector('.navbar__link--active')?.textContent.trim() || 'Menu';
+        label.textContent = nav.querySelector('.navbar__link--active')?.textContent.trim()
+            || (window.LunaI18n?.t('Menu') ?? 'Menu');
     };
     syncLabel();
     document.addEventListener('lunalab:navuser', syncLabel);
