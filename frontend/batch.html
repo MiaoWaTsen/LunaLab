@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactors behind many lunar craters at once, as a background job.">
     <title>LunaLab — Batch Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .batch-form {
@@ -15,9 +15,8 @@
             align-items: end;
         }
         .batch-form label, .field-label {
+            /* the type comes from .form-label in styles.css */
             display: block;
-            font-size: 0.8rem;
-            color: var(--text-muted);
             margin-bottom: var(--space-xs);
         }
         #in-diameters {
@@ -117,17 +116,17 @@
             <div class="card">
                 <h2 class="card__title">Craters</h2>
 
-                <label class="field-label" for="in-diameters">Crater diameters in metres, one per line (or separated by commas)</label>
+                <label class="form-label field-label" for="in-diameters">Crater diameters in metres, one per line (or separated by commas)</label>
                 <textarea class="form-input" id="in-diameters" spellcheck="false" placeholder="18.8&#10;43&#10;2000"></textarea>
                 <div class="hint" id="diameter-hint"></div>
 
                 <form class="batch-form mt-lg" id="site-form">
                     <div>
-                        <label for="in-site">…or load the catalogued craters around a landing site</label>
+                        <label class="form-label" for="in-site">…or load the catalogued craters around a landing site</label>
                         <select class="form-input" id="in-site"></select>
                     </div>
                     <div>
-                        <label for="in-radius">Within (km)</label>
+                        <label class="form-label" for="in-radius">Within (km)</label>
                         <select class="form-input" id="in-radius">
                             <option>25</option><option selected>50</option><option>75</option><option>100</option><option>150</option>
                         </select>
@@ -139,11 +138,11 @@
 
                 <form class="batch-form mt-lg" id="job-form">
                     <div>
-                        <label for="in-error">Measurement error (%)</label>
+                        <label class="form-label" for="in-error">Measurement error (%)</label>
                         <input class="form-input" id="in-error" type="number" min="1" max="100" step="any" value="5" required>
                     </div>
                     <div>
-                        <label for="in-material">Target scaling</label>
+                        <label class="form-label" for="in-material">Target scaling</label>
                         <select class="form-input" id="in-material">
                             <option value="">Automatic</option>
                             <option value="regolith">Porous regolith</option>
@@ -151,7 +150,7 @@
                         </select>
                     </div>
                     <div>
-                        <label for="in-seed" title="The same seed gives exactly the same result">Random seed</label>
+                        <label class="form-label" for="in-seed" title="The same seed gives exactly the same result">Random seed</label>
                         <input class="form-input" id="in-seed" type="number" min="0" max="2147483647" step="1" value="0" required>
                     </div>
                     <div>
@@ -237,7 +236,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 const MAX_CRATERS = 500;

@@ -240,6 +240,27 @@ function formatEnergy(joules) {
     return joules.toFixed(2) + ' J';
 }
 
+// A figure such as "86.4 km" or "3.23 × 10¹³ m³", split into the number and
+// its unit so the unit can be set smaller (.figure-unit in styles.css).
+// Anything else ("—", "+1.6%", a place name) does not match.
+const _FIGURE = /^(.*[\d⁰¹²³⁴⁵⁶⁷⁸⁹])\s+([A-Za-zµ]+(?:\/[A-Za-z]+)?[²³]?)$/;
+
+function setFigure(el, text) {
+    const m = _FIGURE.exec(String(text));
+    if (!m) { el.textContent = text; return; }
+    const unit = document.createElement('span');
+    unit.className = 'figure-unit';
+    unit.textContent = m[2];
+    el.replaceChildren(m[1] + ' ', unit);
+}
+
+// The same, as HTML for a template string
+function figureHtml(text) {
+    const m = _FIGURE.exec(String(text));
+    if (!m) return escapeHtml(text);
+    return `${escapeHtml(m[1])} <span class="figure-unit">${escapeHtml(m[2])}</span>`;
+}
+
 // ---------------------------------------------------------------------------
 // Plotly layout for charts on the white panel
 // ---------------------------------------------------------------------------

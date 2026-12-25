@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — The crater model tested against the 17 March 2013 lunar impact.">
     <title>LunaLab — Case Study: 17 March 2013</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .chain {
@@ -218,7 +218,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 const MODEL_LABELS = { regolith: 'Porous regolith', rock: 'Competent rock' };
@@ -261,9 +261,9 @@ function renderObserved() {
     document.getElementById('obs-time').textContent = ev.time.slice(0, 19).replace('T', ' ');
     document.getElementById('obs-site').textContent =
         `${hemisphere(ev.latitude, 'N', 'S')}, ${hemisphere(ev.longitude, 'E', 'W')}`;
-    document.getElementById('obs-light').textContent = formatEnergy(ev.luminous_energy);
-    document.getElementById('obs-velocity').textContent = `${formatNumber(ev.velocity / 1000, 1)} km/s`;
-    document.getElementById('obs-crater').textContent = formatLength(ev.observed_diameter);
+    setFigure(document.getElementById('obs-light'), formatEnergy(ev.luminous_energy));
+    setFigure(document.getElementById('obs-velocity'), `${formatNumber(ev.velocity / 1000, 1)} km/s`);
+    setFigure(document.getElementById('obs-crater'), formatLength(ev.observed_diameter));
 }
 
 function renderGeometry() {

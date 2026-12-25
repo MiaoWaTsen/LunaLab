@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Run a new lunar crater impact simulation using a lunar crater scaling model. View interactive terrain maps and cross-section profiles.">
     <title>LunaLab — New Experiment</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script type="importmap">
     {
@@ -56,13 +56,13 @@
         /* ── Notes field ────────────────────────────────────── */
         .form-textarea {
             background: var(--bg-input);
-            border: 1px solid var(--border-primary);
+            border: 1px solid #8a9097;
             border-radius: var(--radius-sm);
             padding: 0.7rem 0.9rem;
             color: var(--text-primary);
             font-family: var(--font-sans);
-            font-size: 0.88rem;
-            line-height: 1.5;
+            font-size: 0.92rem;
+            line-height: 1.6;
             transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
             outline: none;
             width: 100%;
@@ -70,8 +70,10 @@
             min-height: 72px;
         }
         .form-textarea::placeholder { color: var(--text-muted); }
+        .form-textarea:hover { border-color: var(--text-secondary); }
         .form-textarea:focus {
-            border-color: var(--focus-ring);
+            border-color: var(--accent-mark);
+            box-shadow: 0 0 0 1px var(--accent-mark), 0 0 0 4px rgba(224, 106, 26, 0.16);
         }
         /* ── Saved banner ───────────────────────────────────── */
         .saved-badge {
@@ -101,17 +103,20 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            padding: 0.2rem 0.55rem;
+            min-height: 36px;
+            padding: 0 0.85rem;
             border-radius: 999px;
-            background: var(--accent-tint);
-            color: var(--accent-ink);
-            font-size: 0.72rem;
-            font-weight: 500;
-            border: 1px solid rgba(240, 125, 42, 0.3);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid #c9cdd1;
             cursor: pointer;
-            transition: background var(--transition-fast);
+            transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
         }
-        .tag:hover { background: rgba(240, 125, 42, 0.2); }
+        .tag:hover { border-color: var(--accent-mark); color: var(--accent-ink); }
+        html[lang^="zh"] .tag { font-weight: 500; }   /* Noto Sans TC has no 600 */
         /* White on the orange accent is 2.7:1; on its ink shade it is 5.8:1 */
         .tag.active {
             background: var(--accent-ink);
@@ -305,12 +310,12 @@
                                   rows="2"></textarea>
                         <!-- Quick-tag shortcuts -->
                         <div class="tag-list" id="quick-tags">
-                            <span class="tag" data-tag="Stony">Stony</span>
-                            <span class="tag" data-tag="Iron">Iron</span>
-                            <span class="tag" data-tag="Oblique">↗ Oblique</span>
-                            <span class="tag" data-tag="Vertical">Vertical</span>
-                            <span class="tag" data-tag="Low-velocity">Low-vel</span>
-                            <span class="tag" data-tag="High-velocity">High-vel</span>
+                            <button type="button" class="tag" data-tag="Stony" aria-pressed="false">Stony</button>
+                            <button type="button" class="tag" data-tag="Iron" aria-pressed="false">Iron</button>
+                            <button type="button" class="tag" data-tag="Oblique" aria-pressed="false">↗ Oblique</button>
+                            <button type="button" class="tag" data-tag="Vertical" aria-pressed="false">Vertical</button>
+                            <button type="button" class="tag" data-tag="Low-velocity" aria-pressed="false">Low-vel</button>
+                            <button type="button" class="tag" data-tag="High-velocity" aria-pressed="false">High-vel</button>
                         </div>
                     </div>
 
@@ -367,9 +372,9 @@
                 </div>
 
                 <!-- Notes display -->
-                <div id="notes-display" class="hidden" style="margin-top:var(--space-lg);">
-                    <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem;">Experiment Notes</div>
-                    <div id="notes-text" style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;padding:.6rem .8rem;background:var(--bg-secondary);border-radius:var(--radius-sm);border:1px solid var(--border-primary);"></div>
+                <div id="notes-display" class="hidden side-note side-note--plain" style="margin-top:var(--space-lg);">
+                    <div class="side-note__label">Experiment Notes</div>
+                    <div id="notes-text" class="side-note__text"></div>
                 </div>
 
                 <!-- Experiment ID & actions -->
@@ -480,7 +485,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script type="module" src="/static/impact-animation.js?v=3"></script>
 <script>
@@ -499,6 +504,7 @@ document.getElementById('quick-tags').addEventListener('click', (e) => {
     const label = tag.dataset.tag;
     const textarea = document.getElementById('experiment_notes');
     const active = tag.classList.toggle('active');
+    tag.setAttribute('aria-pressed', String(active));
     if (active) {
         // Append tag to notes if not already present
         if (!textarea.value.includes(label)) {
@@ -689,12 +695,12 @@ function displayResults(result, profile, elevation, inputParams, isSaved = false
     if (isSaved) savedBadge.classList.remove('hidden');
 
     // ── Metric cards ─────────────────────────────────────────
-    document.getElementById('res-crater-diam').textContent  = formatLength(result.crater_diameter);
-    document.getElementById('res-crater-depth').textContent = formatLength(result.crater_depth);
-    document.getElementById('res-rim-height').textContent   = formatLength(result.rim_height);
-    document.getElementById('res-transient').textContent    = formatLength(result.transient_crater_diameter);
-    document.getElementById('res-ejecta').textContent       = formatNumber(result.ejecta_volume) + ' m³';
-    document.getElementById('res-energy').textContent       = formatEnergy(result.energy_joules);
+    setFigure(document.getElementById('res-crater-diam'),  formatLength(result.crater_diameter));
+    setFigure(document.getElementById('res-crater-depth'), formatLength(result.crater_depth));
+    setFigure(document.getElementById('res-rim-height'),   formatLength(result.rim_height));
+    setFigure(document.getElementById('res-transient'),    formatLength(result.transient_crater_diameter));
+    setFigure(document.getElementById('res-ejecta'),       formatNumber(result.ejecta_volume) + ' m³');
+    setFigure(document.getElementById('res-energy'),       formatEnergy(result.energy_joules));
     document.getElementById('result-model').textContent     = result.model;
     const typeEl = document.getElementById('result-crater-type');
     typeEl.textContent = CRATER_TYPE_LABELS[result.crater_type] || '';
@@ -1004,7 +1010,10 @@ function resetForm() {
     else window.__lunaImpactPending = null;
     document.getElementById('notes-display').classList.add('hidden');
     document.getElementById('saved-badge').classList.add('hidden');
-    document.querySelectorAll('.tag.active').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tag.active').forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-pressed', 'false');
+    });
     _elevationData = null;
     clearErrors();
     window.scrollTo({ top: 0, behavior: 'smooth' });

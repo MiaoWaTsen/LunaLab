@@ -476,20 +476,18 @@ main.container {
 }
 
 /* --- Cards ---------------------------------------------------------- */
+/* A hairline edge.  A card is not a button, so it does not answer the pointer. */
 .card {
     background: var(--gradient-card);
-    border: 2px solid var(--border-primary);
+    border: 1px solid var(--border-primary);
     border-radius: 0;
     padding: var(--space-xl);
-    transition: border-color var(--transition-base);
 }
 
-.card:hover {
-    border-color: var(--border-hover);
-}
-
-.card--glow:hover {
-    box-shadow: var(--shadow-glow);
+/* The card that holds an answer (a run's result, the mission in play):
+   an orange rule along its top, there all the time rather than on hover */
+.card--glow {
+    border-top: 3px solid var(--accent);
 }
 
 .card__title {
@@ -539,31 +537,34 @@ main.container {
     grid-column: 1 / -1;
 }
 
+/* Field names in the case they are written in, as on the sign-in page */
 .form-label {
     font-family: var(--font-heading);
-    font-size: 0.8rem;
-    font-weight: 900;
-    letter-spacing: 0.075em;
-    text-transform: uppercase;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     color: var(--text-primary);
 }
 
 .form-label__unit {
     font-weight: 400;
-    text-transform: none;
     letter-spacing: 0;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
 }
 
+/* A field's edge is 3.2:1 on white, so the box itself can be seen; numbers
+   in tabular figures so a column of them lines up */
 .form-input {
     background: var(--bg-input);
-    border: 2px solid var(--border-primary);
+    border: 1px solid #8a9097;
     border-radius: 0;
-    padding: 0.65rem 0.9rem;
+    padding: 0.7rem 0.9rem;
     color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
     outline: none;
     width: 100%;
@@ -573,13 +574,26 @@ main.container {
     color: var(--text-muted);
 }
 
+/* A select stands exactly as tall as the inputs beside it */
+select.form-input {
+    height: calc(1.4em + 1.4rem + 2px);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.form-input:hover {
+    border-color: var(--text-secondary);
+}
+
+/* Two pixels of the marking orange (3.4:1 on white) and a soft halo */
 .form-input:focus {
-    border-color: var(--focus-ring);
+    border-color: var(--accent-mark);
+    box-shadow: 0 0 0 1px var(--accent-mark), 0 0 0 4px rgba(224, 106, 26, 0.16);
 }
 
 .form-input--error {
     border-color: var(--accent-rose);
-    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+    box-shadow: 0 0 0 1px var(--accent-rose), 0 0 0 4px rgba(189, 53, 80, 0.12);
 }
 
 .form-error {
@@ -699,78 +713,103 @@ main.container {
     white-space: normal !important;
     width: 100% !important;
     height: auto !important;
-    padding: 12px 14px !important;
+    padding: 14px 16px !important;
     background: var(--bg-card) !important;
-    border: 2px solid var(--border-primary) !important;
+    border: 1px solid #c9cdd1 !important;
     border-radius: 0 !important;
     box-sizing: border-box !important;
     cursor: pointer;
-    transition: all var(--transition-fast) !important;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
     overflow: hidden;
 }
 
+/* Under the pointer an orange edge, and a bar down the left like a bookmark */
 .preset-card:hover {
-    border-color: var(--accent) !important;
+    border-color: var(--accent-mark) !important;
+    box-shadow: inset 3px 0 0 var(--accent) !important;
 }
 
 .preset-card__title {
     font-family: var(--font-heading);
-    font-size: 0.88rem;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    line-height: 1.35;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    line-height: 1.3;
+    color: var(--text-heading);
     margin-bottom: 4px;
     display: block;
     width: 100%;
 }
 
 .preset-card__desc {
-    font-size: 0.76rem;
-    color: var(--text-muted);
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
     line-height: 1.4;
     white-space: normal;
     display: block;
     width: 100%;
 }
 
-/* --- Result Cards --------------------------------------------------- */
+/* --- Result figures ------------------------------------------------- */
+/* Set like a data sheet: a hairline over each figure, its name, then the
+   number large.  No box round each one inside the card's own box.  Six
+   figures make two rows of three; four sit in one row. */
 .results-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-md);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-lg) var(--space-xl);
 }
 
+.results-grid:has(> .result-metric:nth-child(4):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+/* The markup puts the value first; the name is shown above it */
 .result-metric {
-    background: var(--bg-card);
-    border: 2px solid var(--border-primary);
-    border-radius: var(--radius-md);
-    padding: var(--space-md) var(--space-lg);
+    border-top: 1px solid var(--border-hover);
+    padding-top: var(--space-sm);
     display: flex;
     flex-direction: column-reverse;
-    gap: 4px;
-}
-
-.result-metric:hover {
-    border-color: var(--border-hover);
+    justify-content: flex-end;
+    gap: 2px;
+    min-width: 0;
 }
 
 .result-metric__value {
     font-family: var(--font-heading);
-    font-size: 1.6rem;
-    font-weight: 900;
-    letter-spacing: 0.02em;
+    font-size: clamp(1.6rem, 1.05rem + 1.1vw, 2.1rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
     color: var(--text-heading);
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .result-metric__label {
     font-family: var(--font-heading);
-    font-weight: 900;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+}
+
+/* "86.4 km": the unit smaller and quieter than the number (app.js setFigure) */
+.figure-unit {
+    font-size: 0.62em;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+}
+
+/* Noto Sans TC is loaded in 500 and 900 only, and a 600 would fall to the
+   heavy 900: Chinese names take the 500 */
+html[lang^="zh"] :is(.form-label, .result-metric__label, .preset-card__title,
+                    .challenge-card__title, .challenge-card__level, .challenge-card__target,
+                    .side-note__label) {
+    font-weight: 500;
 }
 
 /* --- Tables --------------------------------------------------------- */
@@ -861,20 +900,16 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
 }
 
 /* --- Disclaimer ----------------------------------------------------- */
+/* A note in the margin: a grey rule and quiet text.  Nothing has gone wrong,
+   so it is not dressed as a warning. */
 .disclaimer {
-    background: rgba(242, 198, 109, 0.14);
-    border: 0;
-    border-left: 3px solid #e0a930;
-    border-radius: var(--radius-sm);
-    padding: var(--space-md) var(--space-lg);
-    font-size: 0.82rem;
-    color: var(--accent-amber);
-    line-height: 1.5;
+    border-left: 2px solid var(--border-hover);
+    padding: 0.1rem 0 0.1rem var(--space-md);
+    max-width: 52rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
     margin: var(--space-lg) 0;
-}
-
-.disclaimer::before {
-    content: '⚠ ';
 }
 
 /* --- Warnings list -------------------------------------------------- */
@@ -1032,8 +1067,14 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
         max-width: 100%;
         white-space: normal;
     }
-    .results-grid {
-        grid-template-columns: 1fr 1fr;
+    /* Two figures a row, sized so "3.23 × 10¹³ m³" keeps its unit on its line */
+    .results-grid,
+    .results-grid:has(> .result-metric:nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-lg);
+    }
+    .result-metric__value {
+        font-size: 1.4rem;
     }
     .navbar__inner {
         flex-wrap: wrap;
@@ -1333,6 +1374,72 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent) inset;
 }
+
+.challenge-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+}
+
+.challenge-card__level {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    white-space: nowrap;
+}
+
+.challenge-card__title {
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-heading);
+    margin-bottom: var(--space-sm);
+}
+
+.challenge-card__desc {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-md);
+}
+
+/* The size to hit, on a hairline: the one number the card is about */
+.challenge-card__target {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-heading);
+    border-top: 1px solid var(--border-primary);
+    padding-top: var(--space-sm);
+    margin-bottom: var(--space-md);
+}
+
+/* A briefing or a verdict beside the work: a rule down its left edge */
+.side-note {
+    border-left: 2px solid var(--accent);
+    padding: 0.1rem 0 0.1rem var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+.side-note__label {
+    font-family: var(--font-heading);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    margin-bottom: 2px;
+}
+.side-note__text {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+.side-note--plain { border-left-color: var(--border-hover); }
+.side-note--plain .side-note__label { color: var(--text-secondary); }
+.side-note--plain .side-note__text { font-size: 0.95rem; color: var(--text-primary); }
 
 .grade-badge {
     font-size: 2.2rem;

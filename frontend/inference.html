@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactor that made an observed lunar crater.">
     <title>LunaLab — Impactor Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .presets {
@@ -34,18 +34,18 @@
             align-items: end;
         }
         .obs-form label {
+            /* the type comes from .form-label in styles.css */
             display: block;
-            font-size: 0.8rem;
-            color: var(--text-muted);
             margin-bottom: var(--space-xs);
         }
         /* Labels are uppercased; keep the Greek η from becoming H */
         .greek { text-transform: none; }
         .result-metric__range {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
             color: var(--text-muted);
-            margin-top: var(--space-xs);
+            margin-top: 2px;
         }
         .marginals {
             display: grid;
@@ -118,15 +118,15 @@
 
                 <form class="obs-form mt-lg" id="obs-form">
                     <div>
-                        <label for="in-diameter">Crater diameter (m)</label>
+                        <label class="form-label" for="in-diameter">Crater diameter (m)</label>
                         <input class="form-input" id="in-diameter" type="number" min="0.01" step="any" required>
                     </div>
                     <div>
-                        <label for="in-error">Measurement error (%)</label>
+                        <label class="form-label" for="in-error">Measurement error (%)</label>
                         <input class="form-input" id="in-error" type="number" min="1" max="100" step="any" value="5" required>
                     </div>
                     <div>
-                        <label for="in-material">Target scaling</label>
+                        <label class="form-label" for="in-material">Target scaling</label>
                         <select class="form-input" id="in-material">
                             <option value="">Automatic</option>
                             <option value="regolith">Porous regolith</option>
@@ -134,11 +134,11 @@
                         </select>
                     </div>
                     <div>
-                        <label for="in-light">Flash luminous energy (J, optional)</label>
+                        <label class="form-label" for="in-light">Flash luminous energy (J, optional)</label>
                         <input class="form-input" id="in-light" type="number" min="0" step="any" placeholder="none">
                     </div>
                     <div>
-                        <label for="in-velocity">Known velocity (km/s, optional)</label>
+                        <label class="form-label" for="in-velocity">Known velocity (km/s, optional)</label>
                         <input class="form-input" id="in-velocity" type="number" min="2.38" max="72" step="any" placeholder="prior">
                     </div>
                     <div>
@@ -218,7 +218,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 // How each parameter is labelled, scaled for display, and plotted
@@ -345,7 +345,7 @@ function renderHeadline(result, names) {
         return `
             <div class="result-metric">
                 <div class="result-metric__range">90%: ${display(name, post.p5)} – ${display(name, post.p95)}</div>
-                <div class="result-metric__value">${display(name, post.p50)}</div>
+                <div class="result-metric__value">${figureHtml(display(name, post.p50))}</div>
                 <div class="result-metric__label">${PARAMS[name].label}</div>
             </div>`;
     }).join('');

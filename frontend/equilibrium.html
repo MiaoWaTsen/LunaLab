@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Watch small lunar craters stop accumulating: crater equilibrium, simulated and compared with theory.">
     <title>LunaLab — Crater Equilibrium</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .eq-form {
@@ -15,9 +15,8 @@
             align-items: end;
         }
         .eq-form label {
+            /* the type comes from .form-label in styles.css */
             display: block;
-            font-size: 0.8rem;
-            color: var(--text-muted);
             margin-bottom: var(--space-xs);
         }
         .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: var(--space-xs); }
@@ -56,13 +55,29 @@
         .time-control { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
         .time-control input[type=range] { flex: 1; min-width: 200px; }
         .time-value { font-family: var(--font-mono); min-width: 90px; }
+        /* The same data-sheet figures as the results elsewhere (styles.css) */
         .summary-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: var(--space-md);
+            gap: var(--space-lg) var(--space-xl);
         }
-        .summary-item__label { font-size: 0.8rem; color: var(--text-muted); }
-        .summary-item__value { font-family: var(--font-mono); font-size: 1.2rem; }
+        .summary-item { border-top: 1px solid var(--border-hover); padding-top: var(--space-sm); }
+        .summary-item__label {
+            font-family: var(--font-heading);
+            font-size: 0.88rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: var(--text-secondary);
+        }
+        html[lang^="zh"] .summary-item__label { font-weight: 500; }
+        .summary-item__value {
+            font-family: var(--font-heading);
+            font-size: 1.6rem;
+            font-weight: 600;
+            line-height: 1.25;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-heading);
+        }
     </style>
     <script>
         /* Page title drops in letter by letter (titles.js); hidden until then */
@@ -127,33 +142,33 @@
                 </p>
                 <form class="eq-form mt-lg" id="job-form">
                     <div>
-                        <label for="in-fe" title="How far each crater wears the surface, in crater radii">Wear reach f<sub>e</sub></label>
+                        <label class="form-label" for="in-fe" title="How far each crater wears the surface, in crater radii">Wear reach f<sub>e</sub></label>
                         <select class="form-input" id="in-fe">
                             <option value="4">4</option><option value="5" selected>5</option>
                             <option value="10">10</option><option value="20">20</option>
                         </select>
                     </div>
                     <div>
-                        <label for="in-size">Square side (m)</label>
+                        <label class="form-label" for="in-size">Square side (m)</label>
                         <select class="form-input" id="in-size">
                             <option value="500">500</option><option value="1000">1000</option>
                             <option value="1500">1500</option><option value="2000" selected>2000</option>
                         </select>
                     </div>
                     <div>
-                        <label for="in-eta" title="Slope of the cumulative production function">Production slope η</label>
+                        <label class="form-label" for="in-eta" title="Slope of the cumulative production function">Production slope η</label>
                         <input class="form-input" id="in-eta" type="number" min="2.5" max="3.8" step="0.1" value="3.2" required>
                     </div>
                     <div>
-                        <label for="in-xend" title="1 = as many craters as the Apollo 15 site has collected">Exposure X</label>
+                        <label class="form-label" for="in-xend" title="1 = as many craters as the Apollo 15 site has collected">Exposure X</label>
                         <input class="form-input" id="in-xend" type="number" min="0.05" max="1" step="0.05" value="1" required>
                     </div>
                     <div>
-                        <label for="in-runs">Runs averaged</label>
+                        <label class="form-label" for="in-runs">Runs averaged</label>
                         <input class="form-input" id="in-runs" type="number" min="1" max="10" step="1" value="3" required>
                     </div>
                     <div>
-                        <label for="in-seed" title="The same seed gives exactly the same result">Random seed</label>
+                        <label class="form-label" for="in-seed" title="The same seed gives exactly the same result">Random seed</label>
                         <input class="form-input" id="in-seed" type="number" min="0" max="2147483647" step="1" value="0" required>
                     </div>
                     <div>
@@ -206,7 +221,7 @@
                         only the crater sizes simulated, so it is the fair comparison.
                     </p>
                     <div class="time-control mt-md">
-                        <label for="in-time">Exposure</label>
+                        <label class="form-label" for="in-time">Exposure</label>
                         <input type="range" id="in-time" min="0" max="19" step="1" value="19">
                         <span class="time-value" id="time-value" data-no-i18n></span>
                     </div>
@@ -249,7 +264,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 const JOB_TYPE = 'crater_equilibrium';

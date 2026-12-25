@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Gamified Lunar Impact Missions. Challenge real-world crater replication, achieve scientific grades, and earn research commander ranks.">
     <title>LunaLab — Mission Challenges</title>
-    <link rel="stylesheet" href="/static/styles.css?v=21">
+    <link rel="stylesheet" href="/static/styles.css?v=22">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script>
         /* Page title drops in letter by letter (titles.js); hidden until then */
@@ -84,9 +84,9 @@
                     —
                 </p>
 
-                <div class="card" style="background: var(--bg-secondary); border-color: rgba(240, 125, 42, 0.3); padding: var(--space-md); margin-bottom: var(--space-lg);">
-                    <div style="font-size: 0.82rem; font-weight: 600; color: var(--accent-ink); margin-bottom: 4px;">Scientific Briefing:</div>
-                    <div id="mission-tips" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">—</div>
+                <div class="side-note">
+                    <div class="side-note__label">Scientific Briefing:</div>
+                    <div id="mission-tips" class="side-note__text">—</div>
                 </div>
 
                 <!-- Simulation Form -->
@@ -130,7 +130,7 @@
 
         <!-- Evaluation Results Section -->
         <section class="section hidden" id="section-evaluation">
-            <div class="card card--glow" style="border-color: rgba(240, 125, 42, 0.45);">
+            <div class="card card--glow">
                 <div class="text-center" style="margin-bottom: var(--space-lg);">
                     <div class="grade-badge" id="eval-grade-badge">S</div>
                     <h2 style="font-size: 1.6rem; color: var(--text-heading); margin-bottom: 4px;" id="eval-score-text">Score: 95.0 / 100</h2>
@@ -140,9 +140,9 @@
                 </div>
 
                 <!-- Feedback -->
-                <div class="card" style="background: var(--bg-secondary); margin-bottom: var(--space-lg); border-color: var(--border-primary);">
-                    <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px;">Flight Director Diagnostics</div>
-                    <div id="eval-feedback" style="font-size: 0.95rem; color: #212931; line-height: 1.6;">—</div>
+                <div class="side-note side-note--plain">
+                    <div class="side-note__label">Flight Director Diagnostics</div>
+                    <div id="eval-feedback" class="side-note__text">—</div>
                 </div>
 
                 <!-- Metrics Comparison Grid -->
@@ -216,7 +216,7 @@
 </div>
 
 <script src="/static/i18n.js?v=9"></script>
-<script src="/static/app.js?v=15"></script>
+<script src="/static/app.js?v=16"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
 let challenges = [];
@@ -258,19 +258,19 @@ function renderChallengeCards() {
         card.id = `ch-card-${ch.id}`;
         card.innerHTML = `
             <div>
-                <div class="flex items-center justify-between" style="margin-bottom: var(--space-sm);">
-                    <span class="badge badge--model" style="font-size: 0.72rem;">${ch.badge || 'Mission'}</span>
-                    <span style="font-size: 0.75rem; color: var(--accent-ink);">${ch.difficulty}</span>
+                <div class="challenge-card__head">
+                    <span class="badge badge--model">${ch.badge || 'Mission'}</span>
+                    <span class="challenge-card__level">${ch.difficulty}</span>
                 </div>
-                <h3 style="font-size: 1.05rem; color: var(--text-heading); margin-bottom: var(--space-sm); font-weight: 600;">
+                <h3 class="challenge-card__title">
                     ${ch.title}
                 </h3>
-                <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: var(--space-md);">
+                <p class="challenge-card__desc">
                     ${ch.description}
                 </p>
             </div>
             <div>
-                <div style="font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent-ink); margin-bottom: var(--space-md);">
+                <div class="challenge-card__target">
                     Target ⌀ ${ch.target_diameter ? formatLength(ch.target_diameter) : 'Special Energy Threshold'}
                 </div>
                 <button type="button" class="btn btn--secondary" style="width: 100%; font-size: 0.82rem;" onclick="selectChallenge('${ch.id}')">
@@ -404,11 +404,11 @@ function displayEvaluationResults(evaluation, simulation, profile, elevation) {
         return line;
     }));
 
-    document.getElementById('eval-crater-diam').textContent = formatLength(simulation.crater_diameter);
+    setFigure(document.getElementById('eval-crater-diam'), formatLength(simulation.crater_diameter));
     document.getElementById('eval-diam-err').textContent = evaluation.diameter_error_pct + '%';
-    document.getElementById('eval-crater-depth').textContent = formatLength(simulation.crater_depth);
+    setFigure(document.getElementById('eval-crater-depth'), formatLength(simulation.crater_depth));
     document.getElementById('eval-depth-err').textContent = evaluation.depth_error_pct + '%';
-    document.getElementById('eval-energy').textContent = formatEnergy(simulation.energy_joules);
+    setFigure(document.getElementById('eval-energy'), formatEnergy(simulation.energy_joules));
     document.getElementById('eval-ejecta').textContent = formatNumber(simulation.ejecta_volume);
 
     // Render Profile Chart
