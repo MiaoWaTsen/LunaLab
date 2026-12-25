@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from database.migrations import migrate
+from simulation.levels import level_for_xp
 
 
 # ---------------------------------------------------------------------------
@@ -540,9 +541,7 @@ def add_user_xp(user_id: int, xp_gain: int, db_path: Optional[str] = None, conn=
         raise ValueError("User not found.")
 
     new_xp = conn.execute("SELECT xp FROM users WHERE id = ?", (user_id,)).fetchone()["xp"]
-    # Level = 1 + floor(sqrt(xp / 100)): Lv1 < 100 XP, Lv2 < 400, Lv3 < 900, ...
-    import math
-    new_level = max(1, 1 + int(math.isqrt(new_xp // 100)))
+    new_level = level_for_xp(new_xp)   # simulation/levels.py
     new_rank = get_rank_for_level(new_level)
 
     conn.execute(
@@ -612,6 +611,9 @@ def count_user_experiments_since(user_id: int, since_iso: str, db_path: Optional
     return count
 
 
+GRADES_BEST_FIRST = ("S", "A", "B", "C")
+
+
 def get_best_challenge_grade(user_id: int, challenge_id: str, db_path: Optional[str] = None, conn=None) -> Optional[str]:
     """Best grade (S > A > B > C) a user has reached on a challenge, or None."""
     own = conn is None
@@ -623,10 +625,38 @@ def get_best_challenge_grade(user_id: int, challenge_id: str, db_path: Optional[
     ).fetchall()
     _release(conn, own)
     grades = {r["grade"] for r in rows}
-    for grade in ("S", "A", "B", "C"):
-        if grade in grades:
-            return grade
-    return None
+    return next((g for g in GRADES_BEST_FIRST if g in grades), None)
+
+
+def get_challenge_progress(user_id: int, db_path: Optional[str] = None) -> dict[str, dict]:
+    """Each challenge the user has tried: attempts, best grade (S > A > B > C) and latest attempt."""
+    conn = get_connection(db_path)
+    rows = conn.execute(
+        """
+        SELECT challenge_id, grade, COUNT(*) AS attempts, MAX(created_at) AS last_attempt_at
+        FROM challenge_records
+        WHERE user_id = ?
+        GROUP BY challenge_id, grade
+        """,
+        (user_id,),
+    ).fetchall()
+    conn.close()
+
+    progress: dict[str, dict] = {}
+    for r in rows:
+        entry = progress.setdefault(r["challenge_id"], {"attempts": 0, "grades": set(), "last_attempt_at": None})
+        entry["attempts"] += int(r["attempts"])
+        entry["grades"].add(r["grade"])
+        if entry["last_attempt_at"] is None or r["last_attempt_at"] > entry["last_attempt_at"]:
+            entry["last_attempt_at"] = r["last_attempt_at"]
+    return {
+        challenge_id: {
+            "attempts": entry["attempts"],
+            "best_grade": next((g for g in GRADES_BEST_FIRST if g in entry["grades"]), None),
+            "last_attempt_at": entry["last_attempt_at"],
+        }
+        for challenge_id, entry in progress.items()
+    }
 
 
 def get_user_challenge_records(user_id: Optional[int] = None, limit: int = 20, db_path: Optional[str] = None) -> list[dict]:

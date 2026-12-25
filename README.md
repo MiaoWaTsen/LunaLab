@@ -237,7 +237,7 @@ Interactive documentation for every endpoint is served at `/docs`.
 |------|-----------|---------|
 | Accounts | `POST /api/auth/register`, `/login`, `/logout` · `GET /api/auth/me` | — |
 | Simulations | `POST /api/simulations` · `GET`/`DELETE /api/experiments/{id}` · `GET /api/experiments`, `/{id}/profile`, `/{id}/elevation` · `POST /api/experiments/compare` | required |
-| Challenges | `GET /api/challenges` · `POST /api/challenges/{id}/run` · `GET /api/challenges/history` | required, except the list |
+| Challenges | `GET /api/challenges` · `POST /api/challenges/{id}/run` · `GET /api/challenges/history` · `GET /api/challenges/progress` | required, except the list |
 | Moon | `GET /api/moon/elevation`, `/illumination`, `/terrain-texture` | — |
 | Case studies | `GET /api/case-studies`, `/{id}` | — |
 | Inference | `GET /api/inference/presets` · `POST /api/inference` | required to run |

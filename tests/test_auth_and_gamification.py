@@ -436,3 +436,88 @@ def test_logout_deletes_the_hashed_session(auth_db):
     token = create_session(user["id"], db_path=auth_db)
     assert delete_session(token, db_path=auth_db) is True
     assert _stored_tokens(auth_db) == []
+
+
+# ---------------------------------------------------------------------------
+# What the signed-in home page reads: how far the next level is, and the
+# player's own progress on each challenge
+# ---------------------------------------------------------------------------
+
+from simulation.levels import level_for_xp, xp_for_level
+
+# On apollo_tranquillity these grade C and S (see test_beating_previous_grade_earns_the_difference)
+SIM_GRADE_C = {"simulation": {"impactor_diameter": 50.0, "impact_velocity": 16000.0, "impact_angle": 45.0}}
+SIM_GRADE_S = {"simulation": {"impactor_diameter": 5.0, "impact_velocity": 16000.0, "impact_angle": 45.0}}
+
+
+@pytest.mark.parametrize("xp,level", [
+    (0, 1), (99, 1), (100, 2), (399, 2), (400, 3), (899, 3), (900, 4), (1600, 5),
+])
+def test_level_for_xp(xp, level):
+    assert level_for_xp(xp) == level
+
+
+def test_each_level_begins_at_its_threshold():
+    for level in range(1, 30):
+        assert level_for_xp(xp_for_level(level)) == level
+        assert level_for_xp(xp_for_level(level + 1) - 1) == level
+
+
+def test_awarding_xp_stores_the_level_the_formula_gives(auth_db):
+    user = create_user("OnTheEdge", "pass1234", db_path=auth_db)
+    assert add_user_xp(user["id"], 899, db_path=auth_db)["level"] == 3
+    assert add_user_xp(user["id"], 1, db_path=auth_db)["level"] == 4
+
+
+def test_profile_says_how_far_the_next_level_is(client, auth_db):
+    reg = client.post("/api/auth/register", json={"username": "Climber", "password": "pass1234"}).json()
+    assert (reg["user"]["level_start_xp"], reg["user"]["next_level_xp"]) == (0, 100)
+
+    add_user_xp(reg["user"]["id"], 640, db_path=auth_db)
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {reg['token']}"}).json()
+    assert (me["xp"], me["level"], me["level_start_xp"], me["next_level_xp"]) == (640, 3, 400, 900)
+
+    login = client.post("/api/auth/login", json={"username": "Climber", "password": "pass1234"}).json()
+    assert (login["user"]["level_start_xp"], login["user"]["next_level_xp"]) == (400, 900)
+
+
+def test_each_challenge_has_as_many_stars_as_its_label_shows():
+    for ch in CHALLENGES:
+        assert ch["stars"] == ch["difficulty"].count("⭐") >= 1
+
+
+def test_challenge_progress_needs_a_session(client):
+    assert client.get("/api/challenges/progress").status_code == 401
+
+
+def test_challenge_progress_lists_every_mission_untried_for_a_new_player(client):
+    h = _auth(client, "Fresh")
+    progress = client.get("/api/challenges/progress", headers=h).json()["progress"]
+    assert [p["challenge_id"] for p in progress] == [ch["id"] for ch in CHALLENGES]
+    assert all((p["attempts"], p["best_grade"], p["last_attempt_at"]) == (0, None, None) for p in progress)
+    assert sorted(p["stars"] for p in progress) == [1, 2, 3, 4]
+    assert all(p["title"] and p["difficulty"] for p in progress)
+
+
+def test_challenge_progress_counts_own_attempts_and_keeps_the_best_grade(client, auth_db):
+    me, other = _auth(client, "Keeper"), _auth(client, "Someone")
+    run = "/api/challenges/{}/run".format
+    for sim in (SIM_GRADE_C, SIM_GRADE_S, SIM_GRADE_C):        # best S, though the last try was a C
+        client.post(run("apollo_tranquillity"), json=sim, headers=me)
+    # Another player's attempts are theirs (history shows everyone's; progress does not)
+    client.post(run("apollo_tranquillity"), json=SIM_GRADE_S, headers=other)
+    client.post(run("tycho_crater"), json=SIM_GRADE_C, headers=other)
+
+    progress = {p["challenge_id"]: p for p in client.get("/api/challenges/progress", headers=me).json()["progress"]}
+    apollo = progress["apollo_tranquillity"]
+    assert (apollo["attempts"], apollo["best_grade"]) == (3, "S")
+    assert progress["tycho_crater"]["attempts"] == 0
+
+    my_id = client.get("/api/auth/me", headers=me).json()["id"]
+    conn = get_connection(auth_db)
+    latest = conn.execute(
+        "SELECT MAX(created_at) FROM challenge_records WHERE user_id = ? AND challenge_id = ?",
+        (my_id, "apollo_tranquillity"),
+    ).fetchone()[0]
+    conn.close()
+    assert apollo["last_attempt_at"] == latest

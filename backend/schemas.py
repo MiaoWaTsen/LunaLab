@@ -5,8 +5,10 @@ These schemas define the API contract and are used by FastAPI
 for automatic request validation and OpenAPI documentation.
 """
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 from typing import Literal, Optional
+
+from simulation.levels import xp_for_level
 
 
 # ---------------------------------------------------------------------------
@@ -83,6 +85,20 @@ class UserProfile(BaseModel):
     xp: int
     level: int
     rank_title: str
+
+    # How far the next level is, so a page can draw it without the formula
+    # (simulation/levels.py).  xp is always within [level_start_xp, next_level_xp).
+    @computed_field
+    @property
+    def level_start_xp(self) -> int:
+        """The XP at which the user's level began."""
+        return xp_for_level(self.level)
+
+    @computed_field
+    @property
+    def next_level_xp(self) -> int:
+        """The XP at which the next level begins."""
+        return xp_for_level(self.level + 1)
 
 
 class AuthResponse(BaseModel):
