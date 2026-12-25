@@ -157,7 +157,7 @@ def test_a_page_opened_signed_out_returns_there_after_signing_in(page, server):
 def test_logging_out_leaves_you_in_the_open_lobby(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/history")
     page.locator(".user-badge").hover()
     page.click("#nav-user button:has-text('Logout')")
@@ -169,7 +169,7 @@ def test_logging_out_leaves_you_in_the_open_lobby(page, server):
 def test_tycho_preset_produces_complex_crater(page, server):
     base = server["base"]
     username = register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/experiment")
     page.click(".preset-card:has-text('Tycho')")
     page.click("#btn-run")
@@ -186,7 +186,7 @@ def test_expired_session_returns_to_login(page, server):
     import sqlite3
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     # Let the landing page's own /api/auth/me finish first.  Each valid request
     # slides the session expiry forward, so a request still in flight would
     # overwrite the expiry written below and revive the session (seen on CI).
@@ -206,23 +206,116 @@ def test_an_expired_session_on_the_lobby_only_shows_the_way_in(page, server):
     import sqlite3
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     page.wait_for_load_state("networkidle")       # see test_expired_session_returns_to_login
     conn = sqlite3.connect(server["db"])
     conn.execute("UPDATE user_sessions SET expires_at = '2000-01-01T00:00:00+00:00'")
     conn.commit()
     conn.close()
-    goto(page, f"{base}/")
+    # Still holding the token, / sends you on to /home, whose first request
+    # finds the session gone and sends you back to the lobby, signed out
+    page.goto(f"{base}/", wait_until="commit")
     page.wait_for_selector(".nav-auth__signin")
     page.wait_for_load_state("networkidle")
     assert page.url == f"{base}/"
     assert page.evaluate("localStorage.getItem('lunalab_token')") is None
 
 
+# ---------------------------------------------------------------------------
+# Your own page: signed in, /home takes the lobby's place
+# ---------------------------------------------------------------------------
+
+def test_signed_in_the_lobby_sends_you_on_to_your_own_page(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/home")                 # signing in lands here
+    page.goto(f"{base}/", wait_until="commit")
+    wait_url(page, f"{base}/home")
+    # The name in the corner goes there too
+    page.wait_for_selector(".user-badge")
+    assert page.get_attribute(".navbar__brand", "href") == "/home"
+    # The introduction is still there to read, signed in
+    page.click(".home-intro-link a")
+    wait_url(page, f"{base}/?intro")
+    page.wait_for_selector(".user-badge")
+    assert page.locator(".lobby-intro").count() == 1
+    assert page.get_attribute(".navbar__brand", "href") == "/home"
+    assert errors == []
+
+
+def test_your_own_page_signed_out_is_the_lobby(page, server):
+    base = server["base"]
+    goto(page, f"{base}/home")
+    wait_url(page, f"{base}/")
+    page.wait_for_selector(".nav-auth__signin")
+    assert page.get_attribute(".navbar__brand", "href") == "/"
+    # Signing in from the lobby lands on your own page
+    page.click(".nav-auth__signin")
+    wait_url(page, f"{base}/login")
+    register(page, base, open_login=False)
+    wait_url(page, f"{base}/home")
+
+
+def test_a_new_player_s_page_shows_level_one_and_where_to_start(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    username = register(page, base)
+    wait_url(page, f"{base}/home")
+    page.wait_for_selector("#home-empty:not([hidden])")
+    assert page.text_content("#home-name") == username
+    assert page.text_content("#home-rank") == "Cadet Researcher"
+    page.wait_for_selector("#home-level:not([hidden])")
+    assert page.text_content("#home-level-now") == "Lv.1"
+    assert page.text_content("#home-level-next") == "Lv.2"
+    assert page.text_content("#home-level-xp") == "0 / 100 XP"
+    assert page.get_attribute("#home-level-bar", "aria-valuenow") == "0"
+    assert page.is_hidden("#home-latest") and page.is_hidden("#home-recent")
+    assert page.get_attribute("#home-empty a", "href") == "/moon"
+    assert errors == []
+
+
+def test_your_own_page_picks_up_your_latest_experiment(page, server):
+    base = server["base"]
+    errors = _collect_errors(page)
+    register(page, base)
+    wait_url(page, f"{base}/home")
+    goto(page, f"{base}/experiment")
+    page.click(".preset-card:has-text('Tycho')")
+    page.click("#btn-run")
+    page.wait_for_selector("#section-results:not(.hidden)", timeout=15000)
+
+    goto(page, f"{base}/home")
+    page.wait_for_selector("#home-latest:not([hidden])")
+    first = re.fullmatch(r"/experiment\?id=(\d+)", page.get_attribute("#home-latest-link", "href")).group(1)
+    assert page.text_content("#home-latest-link") == f"#{first}"
+    assert page.get_attribute("#home-latest-open", "href") == f"/experiment?id={first}"
+    assert page.text_content("#home-latest-type").strip() == "Complex crater"
+    assert "km" in page.inner_text("#home-latest-diameter")
+    # One run: nothing to compare it with, nothing under it
+    assert page.is_hidden("#home-latest-compare") and page.is_hidden("#home-recent")
+    assert page.is_hidden("#home-empty")
+    # +15 XP of the 100 that Lv.2 needs
+    page.wait_for_selector("#home-level:not([hidden])")
+    assert page.text_content("#home-level-xp") == "15 / 100 XP"
+    page.wait_for_function("document.getElementById('home-level-fill').style.getPropertyValue('--progress') === '0.15'")
+
+    # A second run: it is the latest now, compared with the first, which moves down
+    second = page.evaluate("""async () => (await apiPost('/api/simulations',
+        {impactor_diameter: 50, impact_velocity: 15000, impact_angle: 45})).experiment_id""")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#home-recent:not([hidden])")
+    assert page.get_attribute("#home-latest-link", "href") == f"/experiment?id={second}"
+    assert page.get_attribute("#home-latest-compare", "href") == f"/compare?ids={first},{second}"
+    assert page.locator("#home-recent-body tr").count() == 1
+    assert page.get_attribute("#home-recent-body a", "href") == f"/experiment?id={first}"
+    assert errors == []
+
+
 def test_challenge_run_updates_records_table(page, server):
     base = server["base"]
     username = register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/challenge")
     page.wait_for_selector("#challenge-form")
     page.click("#btn-run-challenge")
@@ -235,7 +328,7 @@ def test_navigating_away_mid_auth_check_keeps_session(page, server):
     """Regression: leaving a page while /api/auth/me was in flight logged the user out."""
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     for path in ["/experiment", "/history", "/challenge", "/experiment"]:
         goto(page, f"{base}{path}")          # navigate immediately, mid auth check
     wait_url(page, f"{base}/experiment")
@@ -249,11 +342,11 @@ def test_navigating_away_mid_auth_check_keeps_session(page, server):
     "https://evil.example", "javascript:alert(1)", "/login",
 ])
 def test_login_next_param_cannot_redirect_off_site(page, server, next_param):
-    """Test plan B-12: an open redirect via ?next= must land on / instead."""
+    """Test plan B-12: an open redirect via ?next= must land on your own page (/home) instead."""
     base = server["base"]
     goto(page, f"{base}/login?next={next_param}")
     register(page, base, open_login=False)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
 
 
 def test_username_markup_is_shown_as_text(page, server):
@@ -265,7 +358,7 @@ def test_username_markup_is_shown_as_text(page, server):
     page.fill("#auth-username", evil[:30])
     page.fill("#auth-password", "pass1234")
     page.click("#auth-submit-btn")
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/experiment")
     page.wait_for_selector(".user-badge__name")
     assert page.inner_text(".user-badge__name") == evil[:30]
@@ -288,7 +381,7 @@ def test_case_study_shows_geometry_and_findings(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/case-study")
     page.wait_for_selector("#cs-content:not(.hidden)")
     # The ephemeris confirms the flash was visible: two passing checks
@@ -303,7 +396,7 @@ def test_inference_presets_fill_the_form_and_run(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/inference")
     page.wait_for_selector("#inf-content:not(.hidden)")
     # The default preset is the crater alone: no luminous-efficiency card
@@ -319,7 +412,7 @@ def test_inference_presets_fill_the_form_and_run(page, server):
 def test_inference_custom_crater(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/inference")
     page.wait_for_selector("#inf-content:not(.hidden)")
     page.fill("#in-diameter", "500")
@@ -334,7 +427,7 @@ def test_surface_age_simulation_and_time_slider(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/surface-age")
     page.wait_for_selector("#fit-rows tr")
     today = page.inner_text("#clock")
@@ -354,7 +447,7 @@ def test_surface_age_count_area_toggle_and_site_map(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/surface-age")
     page.wait_for_function("document.querySelector('#sites-finding').textContent.length > 0")
     assert page.inner_text("#sites-finding").startswith("Every crater within 150 km")
@@ -368,9 +461,9 @@ def test_surface_age_count_area_toggle_and_site_map(page, server):
 def test_every_page_links_to_the_science_pages(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
-    for path in ["/", "/experiment", "/challenge", "/history", "/case-study", "/inference", "/surface-age",
-                 "/equilibrium"]:
+    wait_url(page, f"{base}/home")
+    for path in ["/home", "/?intro", "/experiment", "/challenge", "/history", "/case-study", "/inference",
+                 "/surface-age", "/equilibrium"]:
         goto(page, f"{base}{path}")
         links = page.eval_on_selector_all(".navbar__links a", "els => els.map(e => e.getAttribute('href'))")
         assert {"/case-study", "/inference", "/surface-age", "/equilibrium"} <= set(links), path
@@ -380,7 +473,7 @@ def test_inference_shows_the_last_preset_clicked(page, server):
     """Regression: a slow earlier response (the flash preset) overwrote a later one."""
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/inference")
     page.wait_for_selector("#inf-content:not(.hidden)")
     # Count the two answers: networkidle cannot, since the page reached it
@@ -403,7 +496,7 @@ def test_inference_shows_the_last_preset_clicked(page, server):
 def test_batch_job_runs_in_the_background_and_shows_its_result(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
 
@@ -428,7 +521,7 @@ def test_outdated_batch_result_is_flagged_and_can_be_run_again(page, server):
     import sqlite3
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
     page.fill("#in-diameters", "18.8")
@@ -462,7 +555,7 @@ def test_outdated_batch_result_is_flagged_and_can_be_run_again(page, server):
 def test_batch_rejects_a_bad_list_before_submitting(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
 
@@ -476,7 +569,7 @@ def test_batch_rejects_a_bad_list_before_submitting(page, server):
 def test_batch_loads_craters_around_a_landing_site(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#in-site option", state="attached")   # options are never "visible"
 
@@ -493,7 +586,7 @@ def test_batch_loads_craters_around_a_landing_site(page, server):
 def test_equilibrium_job_runs_and_draws_its_result(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/equilibrium")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
 
@@ -533,8 +626,7 @@ def test_equilibrium_job_runs_and_draws_its_result(page, server):
 def test_lobby_writes_its_headline_and_sketches_its_drawings(page, server):
     base = server["base"]
     errors = _collect_errors(page)
-    register(page, base)
-    wait_url(page, f"{base}/")
+    goto(page, f"{base}/")                        # signed out (signed in, / sends you on to /home)
     # The headline is written out, then handed back to the stylesheet
     page.wait_for_function(
         "() => !document.documentElement.classList.contains('lobby-writing')"
@@ -571,7 +663,8 @@ def test_lobby_login_and_titles_hold_still_for_reduced_motion(browser, server):
         assert page.evaluate("getComputedStyle(document.querySelector('.login-photo__frame')).animationName") == "none"
         assert page.evaluate("getComputedStyle(document.querySelector('.login-notes .loop')).strokeDashoffset") == "0px"
         register(page, base, open_login=False)
-        wait_url(page, f"{base}/")
+        wait_url(page, f"{base}/home")
+        goto(page, f"{base}/?intro")               # the lobby, signed in
         page.wait_for_load_state("load")
         assert page.evaluate("document.documentElement.classList.contains('lobby-writing')") is False
         # The drawings stay plain images
@@ -590,7 +683,7 @@ def test_page_titles_drop_in_letter_by_letter_and_come_back_whole(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/equilibrium")
     title = page.locator(".page-header__title")
     # In pieces while it falls, and the translator is told to leave it alone
@@ -652,7 +745,7 @@ def test_navbar_groups_open_on_hover_and_from_the_keyboard(page, server):
     base = server["base"]
     errors = _collect_errors(page)
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     impact = page.locator("[aria-controls='nav-impact']")
     reverse = page.locator("[aria-controls='nav-reverse']")
@@ -697,10 +790,10 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
     page = ctx.new_page()
     try:
         register(page, base)
-        wait_url(page, f"{base}/")
+        wait_url(page, f"{base}/home")
         toggle = page.locator(".navbar__toggle")
         toggle.wait_for()
-        assert toggle.text_content().strip() == "Menu"           # the lobby is none of the pages
+        assert toggle.text_content().strip() == "Menu"           # your own page is none of the pages
         goto(page, f"{base}/moon")
         toggle.wait_for()
         assert toggle.text_content().strip() == "3D Moon"        # names the current page
@@ -725,7 +818,7 @@ def test_phone_menu_opens_navigates_and_fits_the_screen(browser, server):
         page.wait_for_function("document.querySelector('.navbar__toggle').textContent.trim() === 'History'")
 
         # No page scrolls sideways on a phone
-        for path in ("/", "/experiment", "/challenge", "/batch", "/history", "/surface-age"):
+        for path in ("/home", "/?intro", "/experiment", "/challenge", "/batch", "/history", "/surface-age"):
             goto(page, f"{base}{path}")
             # Measure the settled page: tables and charts arrive after the HTML
             page.wait_for_load_state("networkidle")
@@ -773,7 +866,7 @@ def test_phone_menu_button_says_menu_in_the_chosen_language(browser, server):
 def test_language_button_translates_the_page_and_the_choice_persists(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/batch")
     page.wait_for_selector("#jobs-empty:not(.hidden)")
     assert page.text_content(".page-header__title").strip() == "Batch Inference"
@@ -806,7 +899,7 @@ def test_language_button_translates_the_page_and_the_choice_persists(page, serve
 def test_translation_moves_inline_elements_without_replacing_them(page, server):
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/inference")
     paragraph = "p.explain:has(strong)"
     page.wait_for_selector(paragraph)
@@ -823,7 +916,7 @@ def test_charts_are_translated_and_redrawn_on_a_language_switch(page, server):
     """Plotly draws its own text: titles, axes and legends go through the dictionary too."""
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     calls = []
     page.expose_function("recordPlot", lambda labels: calls.append(labels))
     # The stub Plotly records the axis titles and trace names each draw receives
@@ -848,10 +941,10 @@ def test_no_interface_text_is_left_untranslated(page, server):
     """
     base = server["base"]
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     # Pages and the action that fills each with results
     actions = {
-        "/": None, "/experiment": "#btn-run", "/challenge": "#btn-run-challenge",
+        "/?intro": None, "/experiment": "#btn-run", "/challenge": "#btn-run-challenge", "/home": None,
         "/case-study": None, "/inference": "#btn-infer", "/batch": None, "/equilibrium": None,
         "/surface-age": None, "/history": None, "/compare?ids=1,2": None, "/moon": None, "/login": None,
     }

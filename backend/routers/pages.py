@@ -19,8 +19,14 @@ def _page(filename: str) -> FileResponse:
 
 @router.get("/")
 def serve_index():
-    """The lobby: what LunaLab does and where to start."""
+    """The lobby: what LunaLab does and where to start (signed in, it sends you on to /home)."""
     return _page("index.html")
+
+
+@router.get("/home")
+def serve_home():
+    """A signed-in player's own page: where they left off, their level, and every tool."""
+    return _page("home.html")
 
 
 @router.get("/experiment")

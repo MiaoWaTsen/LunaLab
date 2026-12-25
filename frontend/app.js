@@ -42,12 +42,17 @@ function setStoredUser(user) {
 
 // ---------------------------------------------------------------------------
 // Login guard — the lobby and the sign-in page are open to everyone; every
-// other page needs a session, and sends you to sign in first
+// other page needs a session, and sends you to sign in first.  Signed in,
+// your own page (/home) takes the lobby's place: the lobby sends you on to
+// it (see index.html), and signing in lands there.
 // ---------------------------------------------------------------------------
 
 const LOGIN_PATH = '/login';
 const LOBBY_PATH = '/';
+const HOME_PATH = '/home';
 const PUBLIC_PATHS = new Set([LOBBY_PATH, LOGIN_PATH]);
+// Where signing in lands anyway, so no page to come back to is kept for them
+const LANDING_PATHS = new Set([LOBBY_PATH, HOME_PATH]);
 
 function isLoginPage() {
     return window.location.pathname === LOGIN_PATH;
@@ -78,20 +83,21 @@ function safeNextPath(next) {
     return url.pathname + url.search + url.hash;
 }
 
-// The sign-in page, remembering where to come back to (not for the lobby,
-// where signing in lands anyway); register: open it on "Create Account"
+// The sign-in page, remembering where to come back to (not for the lobby or
+// your own page: signing in lands there anyway); register: open it on
+// "Create Account"
 function loginUrl(next, { register = false } = {}) {
     const params = new URLSearchParams();
     const path = safeNextPath(next);
-    if (path && path !== LOBBY_PATH) params.set('next', path);
+    if (path && !LANDING_PATHS.has(new URL(path, window.location.origin).pathname)) params.set('next', path);
     if (register) params.set('tab', 'register');
     const query = params.toString();
     return query ? `${LOGIN_PATH}?${query}` : LOGIN_PATH;
 }
 
-// After signing in: the page that sent you (?next=), or the lobby
+// After signing in: the page that sent you (?next=), or your own page
 function afterLoginPath() {
-    return safeNextPath(new URLSearchParams(window.location.search).get('next')) || LOBBY_PATH;
+    return safeNextPath(new URLSearchParams(window.location.search).get('next')) || HOME_PATH;
 }
 
 function redirectToLogin() {
@@ -99,8 +105,17 @@ function redirectToLogin() {
     window.location.replace(loginUrl(currentPath()));
 }
 
+// Signed out on a page that needs an account (never signed in, or the
+// session ran out).  Your own page has nothing to show without you, so the
+// lobby, the signed-out front page, stands in for it; any other page asks
+// you to sign in and then brings you back.
+function leaveSignedOutPage() {
+    if (window.location.pathname === HOME_PATH) window.location.replace(LOBBY_PATH);
+    else redirectToLogin();
+}
+
 if (!isPublicPage() && !getAuthToken()) {
-    redirectToLogin();
+    leaveSignedOutPage();
 }
 
 // Signed out on the lobby, a link to a page that needs an account goes
@@ -179,13 +194,14 @@ async function apiRequest(method, path, body) {
 
     const res = await fetch(`${API_BASE}${path}`, opts);
 
-    // Session expired or revoked → sign in again, then back to this page.
-    // The lobby is open to everyone: it only shows the way in again.
+    // Session expired or revoked → sign in again, then back to this page
+    // (from your own page, the lobby; see leaveSignedOutPage).  The lobby is
+    // open to everyone: it only shows the way in again.
     // (login/register return 401 for bad credentials, so skip those)
     if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
         setAuthToken(null);
         setStoredUser(null);
-        if (!isPublicPage()) redirectToLogin();
+        if (!isPublicPage()) leaveSignedOutPage();
     }
 
     if (!res.ok) {
@@ -577,6 +593,8 @@ function escapeHtml(str) {
 
 function updateNavUser() {
     const user = getStoredUser();
+    // The name in the corner goes home: your own page signed in, else the lobby
+    document.querySelector('.navbar__brand')?.setAttribute('href', user ? HOME_PATH : LOBBY_PATH);
     const container = document.getElementById('nav-user-slot');
     if (!container) return;
 

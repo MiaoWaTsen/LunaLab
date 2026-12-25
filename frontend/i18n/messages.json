@@ -630,6 +630,18 @@
 "Count the craters on a lava plain and read off how many billion years it has been lying there.": [null, "數一數熔岩平原上的撞擊坑，就能讀出它在那裡躺了幾十億年。"],
 "At some point the Moon runs out of room: every new crater wipes out an old one. Watch it fill up and find where counting stops working.": [null, "到了某個程度，月球就沒位子了：每多一個新坑，就抹掉一個舊坑。看它一路被填滿，找出數坑從哪裡開始失靈。"],
 "Stop memorising the crater formula. Break it instead.": [null, "別再背撞擊坑公式了，直接動手把它玩壞。"],
-"Every run you make is kept, so last week's crater can sit right next to today's.": [null, "你跑過的每一次都會留著，上週的坑可以直接擺在今天的旁邊比。"]
+"Every run you make is kept, so last week's crater can sit right next to today's.": [null, "你跑過的每一次都會留著，上週的坑可以直接擺在今天的旁邊比。"],
+"LunaLab — Home": [null, "LunaLab — 主頁"],
+"Welcome back": [null, "歡迎回來"],
+"XP toward the next level": [null, "距離下一級的 XP"],
+"Pick up where you left off": [null, "接著上次的進度"],
+"Open": [null, "開啟"],
+"Compare with the one before": [null, "跟前一次比較"],
+"Pick a spot on the Moon and throw a rock at it. The crater it leaves shows up here.": [null, "去月球上挑個落點，丟一顆石頭下去。它留下的撞擊坑會出現在這裡。"],
+"Recent experiments": [null, "最近的實驗"],
+"All experiments": [null, "全部實驗"],
+"Type": [null, "類型"],
+"Tools": [null, "工具"],
+"What is LunaLab? Read the introduction": [null, "LunaLab 是什麼？看看介紹"]
 }
 }

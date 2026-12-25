@@ -243,6 +243,13 @@ def test_login_page_is_served(client):
     assert 'id="auth-form"' in res.text
 
 
+def test_home_page_is_served(client):
+    """Like every page, /home is served to anyone: the page itself checks the session."""
+    res = client.get("/home")
+    assert res.status_code == 200
+    assert 'id="home-latest"' in res.text
+
+
 # ---------------------------------------------------------------------------
 # XP anti-farming
 # ---------------------------------------------------------------------------

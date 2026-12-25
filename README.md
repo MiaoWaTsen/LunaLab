@@ -86,7 +86,9 @@ LunaLab/
 │   └── lola_surface.py      # LOLA elevation provider (reads terrain/data/)
 │
 ├── frontend/                # Static frontend files
-│   ├── moon.html, moon.js   # 3D Moon (home page)
+│   ├── index.html, lobby.js # The lobby at /, open to everyone (signed in, it sends you on to /home)
+│   ├── home.html            # A signed-in player's own page: last run, level, every tool
+│   ├── moon.html, moon.js   # 3D Moon: pick an impact site
 │   ├── experiment.html      # New experiment / view experiment
 │   ├── history.html         # Experiment history
 │   ├── compare.html         # Experiment comparison
@@ -95,8 +97,8 @@ LunaLab/
 │   ├── inference.html       # Impactor inference
 │   ├── batch.html           # Batch inference as a background job
 │   ├── surface-age.html     # Crater-count dating
+│   ├── equilibrium.html     # Crater equilibrium (when counting stops working)
 │   ├── login.html           # Sign in / register
-│   ├── index.html           # Earlier dashboard (reachable only at /static/index.html)
 │   ├── styles.css           # Design system
 │   ├── app.js               # Shared JavaScript utilities
 │   ├── i18n.js              # Interface translation engine and language button

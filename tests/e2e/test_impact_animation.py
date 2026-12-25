@@ -29,7 +29,7 @@ def test_new_run_hides_the_previous_impact(webgl_browser, server):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     register(page, base)
-    wait_url(page, f"{base}/")
+    wait_url(page, f"{base}/home")
     goto(page, f"{base}/experiment")
 
     first = run(page, 100)
