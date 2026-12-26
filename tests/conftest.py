@@ -24,7 +24,7 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip() or None
 
 # schema_migrations too: with it left behind, init_db would see every
 # migration as applied and recreate nothing
-_TABLES = "login_failures, jobs, challenge_records, user_sessions, users, experiments, schema_migrations"
+_TABLES = "site_visits, login_failures, jobs, challenge_records, user_sessions, users, experiments, schema_migrations"
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

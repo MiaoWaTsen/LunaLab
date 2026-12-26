@@ -428,6 +428,29 @@ def clear_login_failures(username: str, client_ip: str, db_path: Optional[str] =
     conn.close()
 
 
+def record_visit(now: Optional[datetime] = None, db_path: Optional[str] = None) -> int:
+    """Count one visit to the site on today's (UTC) row; return the visits so far, all days."""
+    day = (now or datetime.now(timezone.utc)).date().isoformat()
+    conn = get_connection(db_path)
+    # One statement, so two visits at once cannot both read the old count
+    conn.execute(
+        "INSERT INTO site_visits (day, visits) VALUES (?, 1) "
+        "ON CONFLICT (day) DO UPDATE SET visits = site_visits.visits + 1",
+        (day,),
+    )
+    conn.commit()
+    conn.close()
+    return count_visits(db_path)
+
+
+def count_visits(db_path: Optional[str] = None) -> int:
+    """Visits to the site so far, all days together."""
+    conn = get_connection(db_path)
+    (total,) = conn.execute("SELECT COALESCE(SUM(visits), 0) FROM site_visits").fetchone()
+    conn.close()
+    return int(total)
+
+
 def get_user_by_id(user_id: int, db_path: Optional[str] = None, conn=None) -> Optional[dict]:
     """Retrieve user by ID without sensitive hash fields."""
     own = conn is None

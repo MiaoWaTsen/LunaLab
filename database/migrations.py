@@ -250,6 +250,22 @@ def _hashed_session_tokens(conn, postgres: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 7 — visits to the site, one row per day (the lobby's counter)
+# ---------------------------------------------------------------------------
+
+_SITE_VISITS_SQL = """
+CREATE TABLE site_visits (
+    day     TEXT    PRIMARY KEY,
+    visits  INTEGER NOT NULL
+);
+"""
+
+
+def _site_visits(conn, postgres: bool) -> None:
+    run_script(conn, _SITE_VISITS_SQL, postgres)
+
+
+# ---------------------------------------------------------------------------
 # The list.  Append only.
 # ---------------------------------------------------------------------------
 
@@ -260,6 +276,7 @@ MIGRATIONS: list[Migration] = [
     Migration(4, "plain rank titles", _plain_rank_titles),
     Migration(5, "login failures", _login_failures),
     Migration(6, "hashed session tokens", _hashed_session_tokens),
+    Migration(7, "site visits", _site_visits),
 ]
 
 

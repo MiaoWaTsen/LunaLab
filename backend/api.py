@@ -9,6 +9,7 @@ The routes live in backend/routers/, one module per area:
     jobs         long-running work, run in the background
     moon         elevation, illumination, relief texture
     science      case studies, impactor inference, surface dating
+    visits       the lobby's visit counter
     pages        the frontend's HTML pages
 
 Routers translate HTTP to and from the simulation, terrain and database
@@ -29,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.errors import InvalidInput, NotFound
 from backend.job_types import JOB_TYPES
 from backend.jobs import Worker
-from backend.routers import auth, challenges, experiments, jobs, moon, pages, science
+from backend.routers import auth, challenges, experiments, jobs, moon, pages, science, visits
 from database.jobs import SqlJobQueue
 from database.models import init_db
 
@@ -131,6 +132,7 @@ app.include_router(experiments.router)
 app.include_router(jobs.router)
 app.include_router(moon.router)
 app.include_router(science.router)
+app.include_router(visits.router)
 
 # Serve static assets (CSS, JS, images)
 app.mount("/static", CachedStaticFiles(directory=pages.FRONTEND_DIR), name="static")

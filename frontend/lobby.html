@@ -312,6 +312,65 @@
             color: var(--impact);
             text-decoration-color: var(--impact);
         }
+        /* --- Visits: split-flap tiles that flip up to the count ------------ */
+        .hall-visits {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-sm) var(--space-md);
+            margin: 0 0 var(--space-lg);
+        }
+        .hall-visits[hidden] { display: none; }
+        .hall-visits__label {
+            margin: 0;
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: 0.82rem;
+            letter-spacing: 0.075em;
+            text-transform: uppercase;
+            color: var(--impact);
+        }
+        .hall-visits__tiles { display: flex; gap: 4px; perspective: 300px; }
+        .flip-tile {
+            position: relative;
+            width: 1.6em;
+            height: 2.2em;
+            display: grid;
+            place-items: center;
+            border-radius: 4px;
+            background: linear-gradient(#2e3640 50%, #262d36 50%);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: 1.15rem;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+            transform-origin: 50% 50%;
+        }
+        /* The hinge across the middle */
+        .flip-tile::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; top: 50%;
+            height: 1px;
+            background: rgba(0, 0, 0, 0.55);
+        }
+        .flip-tile.is-flipping { animation: flapDown var(--flap, 90ms) ease-in-out; }
+        @keyframes flapDown {
+            0%   { transform: rotateX(0); }
+            50%  { transform: rotateX(-90deg); filter: brightness(0.6); }
+            100% { transform: rotateX(0); }
+        }
+        .hall-visits__sr {
+            position: absolute;
+            width: 1px; height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .flip-tile.is-flipping { animation: none; }
+        }
         .hall-credit {
             text-wrap: balance;
             margin: 0;
@@ -437,6 +496,13 @@
                     <p class="hall-signin">Already have an account? <a href="/login" id="hall-signin">Sign in</a></p>
                 </div>
 
+                <!-- Filled in by the script below; stays hidden if the count cannot be fetched -->
+                <div class="hall-visits" id="hall-visits" hidden>
+                    <p class="hall-visits__label" aria-hidden="true">Visits</p>
+                    <div class="hall-visits__tiles" id="hall-visits-tiles" aria-hidden="true" data-no-i18n></div>
+                    <p class="hall-visits__sr" id="hall-visits-sr"></p>
+                </div>
+
                 <p class="hall-credit">Moon: NASA LRO mosaic, from NASA's CGI Moon Kit · Numbers: LunaLab's impact model</p>
             </div>
         </div>
@@ -475,6 +541,71 @@
         answer.hidden = false;
         note.classList.add('is-shown');
     }));
+})();
+</script>
+<script>
+// Visits: counted once a day per browser (the server also counts an address
+// at most once every ten minutes), then shown on split-flap tiles that flip
+// up from 0 once they come into view.
+(function () {
+    const box = document.getElementById('hall-visits');
+    const tiles = document.getElementById('hall-visits-tiles');
+    const spoken = document.getElementById('hall-visits-sr');
+    const DAY_KEY = 'lunalab_visit_day';
+    const FLAP_MS = 90;
+    const today = new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, local
+
+    let counted = false;
+    try { counted = localStorage.getItem(DAY_KEY) === today; } catch (e) { /* private window */ }
+
+    fetch('/api/visits', { method: counted ? 'GET' : 'POST' })
+        .then(res => res.ok ? res.json() : Promise.reject(res.status))
+        .then(data => {
+            if (!counted) {
+                try { localStorage.setItem(DAY_KEY, today); } catch (e) { /* not remembered */ }
+            }
+            show(data.total);
+        })
+        .catch(() => {});   // no counter rather than a broken one
+
+    function show(total) {
+        const digits = String(total).padStart(6, '0').split('').map(Number);
+        tiles.replaceChildren(...digits.map(() => {
+            const tile = document.createElement('span');
+            tile.className = 'flip-tile';
+            tile.textContent = '0';
+            return tile;
+        }));
+        spoken.textContent = `Visits: ${total}`;
+        box.hidden = false;
+
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (still || !('IntersectionObserver' in window)) {
+            [...tiles.children].forEach((tile, i) => { tile.textContent = digits[i]; });
+            return;
+        }
+        const seen = new IntersectionObserver(entries => {
+            if (!entries.some(e => e.isIntersecting)) return;
+            seen.disconnect();
+            [...tiles.children].forEach((tile, i) => flipTo(tile, digits[i], i * 120));
+        }, { threshold: 1 });
+        seen.observe(tiles);
+    }
+
+    // One flap per step, 0 → 1 → … → target; the digit changes when the
+    // flap is edge-on, halfway through
+    function flipTo(tile, target, delay) {
+        let shown = 0;
+        function step() {
+            if (shown >= target) return;
+            tile.classList.remove('is-flipping');
+            void tile.offsetWidth;   // restart the animation
+            tile.classList.add('is-flipping');
+            setTimeout(() => { shown += 1; tile.textContent = shown; }, FLAP_MS / 2);
+            setTimeout(step, FLAP_MS);
+        }
+        setTimeout(step, delay);
+    }
 })();
 </script>
 </body>

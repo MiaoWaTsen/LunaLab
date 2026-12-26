@@ -9,7 +9,7 @@ from database import migrations
 from database.migrations import MIGRATIONS, Migration, applied_versions, migrate, table_columns
 from database.models import get_connection, init_db, save_experiment, get_experiment
 
-ALL_TABLES = "login_failures, jobs, challenge_records, user_sessions, users, experiments, schema_migrations"
+ALL_TABLES = "site_visits, login_failures, jobs, challenge_records, user_sessions, users, experiments, schema_migrations"
 
 # The schema of the very first release: no location, owner or session expiry
 LEGACY_SQL = """
@@ -204,6 +204,7 @@ def test_current_database_without_a_record_keeps_everything(db):
         conn.execute("DROP TABLE schema_migrations")
         conn.execute("DROP TABLE jobs")
         conn.execute("DROP TABLE login_failures")
+        conn.execute("DROP TABLE site_visits")
     db.run(seed_and_forget)
 
     init_db(db.path)
