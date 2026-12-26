@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="LunaLab — Infer the impactors behind many lunar craters at once, as a background job.">
     <title>LunaLab — Batch Inference</title>
-    <link rel="stylesheet" href="/static/styles.css?v=26">
+    <link rel="stylesheet" href="/static/styles.css?v=27">
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <style>
         .batch-form {
@@ -14,6 +14,8 @@
             gap: var(--space-md);
             align-items: end;
         }
+        /* A sentence over the whole row, so it does not wrap inside one column */
+        .batch-form__lead { grid-column: 1 / -1; margin: 0 0 calc(var(--space-xs) - var(--space-md)); }
         .batch-form label, .field-label {
             /* the type comes from .form-label in styles.css */
             display: block;
@@ -121,8 +123,9 @@
                 <div class="hint" id="diameter-hint"></div>
 
                 <form class="batch-form mt-lg" id="site-form">
+                    <p class="form-label batch-form__lead">…or load the catalogued craters around a landing site</p>
                     <div>
-                        <label class="form-label" for="in-site">…or load the catalogued craters around a landing site</label>
+                        <label class="form-label" for="in-site">Landing site</label>
                         <select class="form-input" id="in-site"></select>
                     </div>
                     <div>
@@ -157,6 +160,7 @@
                         <button type="submit" class="btn btn--primary" id="btn-submit" style="width:100%;">Run in the background</button>
                     </div>
                 </form>
+                <p class="hint">Random seed: any whole number will do, and 0 is a fine start. The same seed gives exactly the same result, so a run can be repeated; another seed shows how much chance moves the answer.</p>
             </div>
         </section>
 
@@ -237,7 +241,7 @@
     </footer>
 </div>
 
-<script src="/static/i18n.js?v=18"></script>
+<script src="/static/i18n.js?v=19"></script>
 <script src="/static/app.js?v=21"></script>
 <script src="/static/titles.js?v=2"></script>
 <script>
