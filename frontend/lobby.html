@@ -268,6 +268,16 @@
             line-height: 1.75;
             color: rgba(255, 255, 255, 0.78);
         }
+        /* The what-line's margin, given back below this line instead */
+        .hall-what:has(+ .hall-research) { margin-bottom: var(--space-md); }
+        .hall-research {
+            text-wrap: pretty;
+            max-width: 44ch;
+            margin: 0 0 var(--space-xl);
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.62);
+        }
         .hall-actions {
             display: flex;
             flex-wrap: wrap;
@@ -420,6 +430,8 @@
 
                 <p class="hall-what">Pick a spot on a 3D Moon and throw a rock at it, earn levels on four missions, or start from a crater and get the rock back.</p>
 
+                <p class="hall-research">Research in progress: LunaLab's <a href="/equilibrium">crater equilibrium</a> simulation turned up a bias in a published model, now being checked with collaborators.</p>
+
                 <div class="hall-actions">
                     <a href="/login?tab=register" class="btn btn--impact btn--lg" id="hall-signup">Sign up and throw your first rock</a>
                     <p class="hall-signin">Already have an account? <a href="/login" id="hall-signin">Sign in</a></p>
@@ -434,6 +446,7 @@
     <footer class="footer">
         <div class="container">
             LunaLab v0.2.0 — Collins-Pike Lunar Crater Scaling Model · Educational prototype
+            <p class="footer__credit footer__author">Made by a student of Computer Science and Information Engineering, National Cheng Kung University · <a href="https://github.com/MiaoWaTsen" rel="noopener">GitHub</a></p>
         </div>
     </footer>
 

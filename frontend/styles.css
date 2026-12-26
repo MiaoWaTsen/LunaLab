@@ -1174,6 +1174,14 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
     color: rgba(255, 255, 255, 0.55);
 }
 html[lang^="zh"] .footer__credit { word-break: keep-all; }   /* breaks at 。， not inside a name */
+/* Who made the site: the GitHub link in the same quiet white, dotted */
+.footer__author a {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.footer__author a:hover,
+.footer__author a:focus-visible { color: var(--impact); }
 
 /* --- Hero Section (Dashboard) --------------------------------------- */
 .hero {
