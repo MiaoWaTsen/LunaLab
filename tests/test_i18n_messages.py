@@ -5,7 +5,9 @@ The file is a table: one row per English source string, one column per
 language, so every language has the same keys by construction.  These
 tests check what the structure cannot: that no cell is empty and that a
 translation keeps the placeholders of its source, since the engine
-(frontend/i18n.js) refuses a translation whose placeholders differ.
+(frontend/i18n.js) refuses a translation whose placeholders differ; and
+that every cell reads back off the page as it was written, since the
+engine rewrites an element until it does.
 """
 
 import glob
@@ -33,6 +35,16 @@ def marks(text):
         sorted(re.findall(r"<\d+>", text)),
         sorted(re.findall(r"</\d+>", text)),
     )
+
+
+# JavaScript's \s, which the engine's collapse() turns into one space: wider
+# than Python's (U+FEFF), and taking in the no-break and full-width spaces
+JS_SPACE = re.compile("[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
+
+
+def engine_reads(text):
+    """Text as the engine reads it off the page: collapse(text).trim() in i18n.js."""
+    return JS_SPACE.sub(" ", text).strip(" ")
 
 
 def test_languages_are_the_ones_the_selector_offers(table):
@@ -81,7 +93,19 @@ def test_inline_placeholders_are_well_formed(table):
 
 def test_keys_are_normalised_the_way_the_engine_reads_them(table):
     for source in table["messages"]:
-        assert source == " ".join(source.split()), repr(source)
+        assert source == engine_reads(source), repr(source)
+
+
+def test_translations_read_back_as_they_were_written(table):
+    """The engine writes a translation, reads the element back and writes it
+    again until the two match (translateUnit).  A no-break space, a
+    full-width space, two spaces in a row or a space at either end reads
+    back changed, so the element would be rewritten forever and the page
+    would freeze: keep a number and its unit together some other way."""
+    for source, row in table["messages"].items():
+        for language, cell in zip(LANGUAGES, row):
+            if cell is not None:
+                assert cell == engine_reads(cell), f"{language} for {source!r}: {cell!r}"
 
 
 def test_chinese_column_uses_traditional_characters(table):
