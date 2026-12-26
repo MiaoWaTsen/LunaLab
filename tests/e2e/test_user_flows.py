@@ -147,6 +147,128 @@ def test_a_feature_in_the_lobby_asks_you_to_sign_in_then_opens(page, server):
     wait_url(page, f"{base}/moon")
 
 
+def test_the_guest_lobby_asks_about_tycho_and_answers_any_guess(page, server):
+    """
+    /lobby, open without an account: Tycho circled on the full Moon, and a
+    guess at the rock that made it.  Any guess opens the answer, marks the
+    right size and adds a note on the Moon, which stays where it was; you can
+    guess again.  The way in is signing up or signing in.
+    """
+    base = server["base"]
+    errors = _collect_errors(page)
+    goto(page, f"{base}/lobby")
+    page.wait_for_selector(".nav-auth__signup")
+    page.wait_for_load_state("networkidle")
+    assert page.url == f"{base}/lobby"
+    assert page.text_content(".hall-question") == "How big was the rock that made it?"
+    assert page.is_hidden(".hall-answer__body")
+    # The answer's note is not on the Moon yet, not even for a screen reader
+    answer_note = "getComputedStyle(document.querySelector('.hall-note--answer')).visibility"
+    assert page.evaluate(answer_note) == "hidden"
+    loop = page.locator(".hall-pen").bounding_box()
+
+    page.click(".hall-guess[data-km='40']")
+    page.wait_for_selector(".hall-answer__body", state="visible")
+    assert page.is_visible("[data-verdict='smaller']")
+    assert page.is_hidden("[data-verdict='right']") and page.is_hidden("[data-verdict='bigger']")
+    assert page.get_attribute(".hall-guess[data-km='40']", "aria-pressed") == "true"
+    assert "is-right" in page.get_attribute(".hall-guess[data-km='5']", "class").split()
+    assert "is-right" not in page.get_attribute(".hall-guess[data-km='40']", "class").split()
+    page.wait_for_function(f"{answer_note} === 'visible'")
+    # The answer made the page taller; the Moon did not move
+    assert page.locator(".hall-pen").bounding_box() == loop
+
+    page.click(".hall-guess[data-km='0.5']")
+    assert page.is_visible("[data-verdict='bigger']") and page.is_hidden("[data-verdict='smaller']")
+    page.click(".hall-guess[data-km='5']")
+    assert page.is_visible("[data-verdict='right']") and page.is_hidden("[data-verdict='bigger']")
+    assert page.get_attribute(".hall-guess[data-km='0.5']", "aria-pressed") == "false"
+
+    # The way in, with no page to come back to
+    assert page.get_attribute("#hall-signin", "href") == "/login"
+    assert page.get_attribute(".nav-auth__signin", "href") == "/login"
+    page.click("#hall-signup")
+    wait_url(page, f"{base}/login?tab=register")
+    page.wait_for_selector("#tab-btn-register.active")
+    assert errors == []
+
+
+def test_a_feature_in_the_guest_lobby_asks_you_to_sign_in_then_opens(page, server):
+    """As in the other lobby: the navbar's links go straight to the sign-in page, then on."""
+    base = server["base"]
+    goto(page, f"{base}/lobby")
+    page.wait_for_selector(".nav-auth")
+    opened = []
+    page.on("framenavigated", lambda frame: frame == page.main_frame and opened.append(frame.url))
+    page.locator("[aria-controls='nav-impact']").hover()
+    page.click("#nav-impact a[href='/moon']")
+    wait_url(page, f"{base}/login?next=%2Fmoon")
+    assert f"{base}/moon" not in opened
+    register(page, base, open_login=False)
+    wait_url(page, f"{base}/moon")
+
+
+@pytest.mark.parametrize("language", ["en", "zh-TW"])
+@pytest.mark.parametrize("width,height", [(1920, 1080), (1440, 900), (1280, 800), (1100, 800),
+                                          (1280, 1024), (1100, 900), (1024, 768), (390, 844)])
+def test_the_guest_lobby_keeps_tycho_on_screen_and_clear_of_the_text(browser, server, width, height, language):
+    """At any window: no sideways scroll, Tycho's loop and notes inside the
+    window, and the Moon never under the question (beside it on wide
+    windows, above it on narrow ones).  The squarish windows (1280 x 1024,
+    1100 x 900) make the Moon largest for their width, and the Chinese
+    answer note is the widest."""
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    ctx.add_init_script(f"localStorage.setItem('lunalab_lang', '{language}')")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    try:
+        goto(page, f"{server['base']}/lobby")
+        page.wait_for_function("document.querySelector('.hall-moon img').complete")
+        page.click(".hall-guess[data-km='5']")
+        r = page.evaluate("""() => {
+            const rect = sel => document.querySelector(sel).getBoundingClientRect().toJSON();
+            return { scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth,
+                     loop: rect('.hall-pen'), name: rect('.hall-note--name'), size: rect('.hall-note--size'),
+                     answer: rect('.hall-note--answer'), frame: rect('.hall-moon__frame'),
+                     moon: rect('.hall-moon'), text: rect('.hall-text__inner') };
+        }""")
+        assert r["scroll"] == r["client"]
+        for part in ("loop", "name", "size", "answer"):
+            box = r[part]
+            assert box["left"] >= 0 and box["right"] <= width, (part, box)
+            assert box["top"] >= r["moon"]["top"] and box["bottom"] <= r["moon"]["bottom"], (part, box)
+        if width >= 1100:
+            assert r["frame"]["left"] >= r["text"]["right"]
+        else:
+            assert r["moon"]["bottom"] <= r["text"]["top"]
+    finally:
+        ctx.close()
+
+
+def test_the_guest_lobby_holds_still_for_reduced_motion(browser, server):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    try:
+        goto(page, f"{server['base']}/lobby")
+        page.wait_for_load_state("load")
+        # The loop already drawn, the notes already there; the answer's note
+        # still waits for a guess, then is simply there
+        assert page.evaluate("getComputedStyle(document.querySelector('.hall-pen')).strokeDashoffset") == "0px"
+        assert page.evaluate("getComputedStyle(document.querySelector('.hall-note--name')).opacity") == "1"
+        assert page.evaluate("getComputedStyle(document.querySelector('.hall-moon__frame img')).animationName") == "none"
+        assert page.evaluate("getComputedStyle(document.querySelector('.hall-note--answer')).visibility") == "hidden"
+        page.click(".hall-guess[data-km='0.5']")
+        # styles.css's reduced motion leaves a transition of 0.01 ms: the note
+        # is in place a frame later, without its animation
+        page.wait_for_function("""() => {
+            const cs = getComputedStyle(document.querySelector('.hall-note--answer'));
+            return cs.opacity === '1' && cs.visibility === 'visible' && cs.animationName === 'none';
+        }""", timeout=2000)
+    finally:
+        ctx.close()
+
+
 def test_a_page_opened_signed_out_returns_there_after_signing_in(page, server):
     base = server["base"]
     goto(page, f"{base}/history")
@@ -554,8 +676,8 @@ def test_every_page_links_to_the_science_pages(page, server):
     base = server["base"]
     register(page, base)
     wait_url(page, f"{base}/home")
-    for path in ["/home", "/?intro", "/experiment", "/challenge", "/history", "/case-study", "/inference",
-                 "/surface-age", "/equilibrium"]:
+    for path in ["/home", "/?intro", "/lobby", "/experiment", "/challenge", "/history", "/case-study",
+                 "/inference", "/surface-age", "/equilibrium"]:
         goto(page, f"{base}{path}")
         links = page.eval_on_selector_all(".navbar__links a", "els => els.map(e => e.getAttribute('href'))")
         assert {"/case-study", "/inference", "/surface-age", "/equilibrium"} <= set(links), path
@@ -1036,7 +1158,8 @@ def test_no_interface_text_is_left_untranslated(page, server):
     wait_url(page, f"{base}/home")
     # Pages and the action that fills each with results
     actions = {
-        "/?intro": None, "/experiment": "#btn-run", "/challenge": "#btn-run-challenge", "/home": None,
+        "/?intro": None, "/lobby": ".hall-guess[data-km='5']", "/experiment": "#btn-run",
+        "/challenge": "#btn-run-challenge", "/home": None,
         "/case-study": None, "/inference": "#btn-infer", "/batch": None, "/equilibrium": None,
         "/surface-age": None, "/history": None, "/compare?ids=1,2": None, "/moon": None, "/login": None,
     }

@@ -23,6 +23,12 @@ def serve_index():
     return _page("index.html")
 
 
+@router.get("/lobby")
+def serve_lobby():
+    """The lobby for visitors who are not signed in: a crater on the full Moon, and a guess."""
+    return _page("lobby.html")
+
+
 @router.get("/home")
 def serve_home():
     """A signed-in player's own page: where they left off, their level, and every tool."""

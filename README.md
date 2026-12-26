@@ -88,6 +88,7 @@ LunaLab/
 ├── frontend/                # Static frontend files
 │   ├── index.html, lobby.js # The lobby at /, open to everyone (signed in, it sends you on to /home)
 │   ├── home.html            # A signed-in player's own page: last run, level, every tool
+│   ├── lobby.html           # A lobby at /lobby for visitors not signed in: Tycho on the full Moon, and a guess
 │   ├── moon.html, moon.js   # 3D Moon: pick an impact site
 │   ├── experiment.html      # New experiment / view experiment
 │   ├── history.html         # Experiment history
@@ -103,11 +104,13 @@ LunaLab/
 │   ├── app.js               # Shared JavaScript utilities
 │   ├── i18n.js              # Interface translation engine and language button
 │   ├── i18n/messages.json   # Translations: one row per English string
+│   ├── photos/              # Moon photographs: sign-in page, inner pages' ground, the lobby's full Moon
 │   └── textures/            # Moon colour and normal maps
 │
 ├── scripts/
 │   ├── audit_imports.py     # Lists imports that cross the architecture rings, and which way
-│   └── build_crater_data.py # Rebuilds simulation/data/ from the source catalogues
+│   ├── build_crater_data.py # Rebuilds simulation/data/ from the source catalogues
+│   └── build_lobby_moon.py  # Renders the lobby's full Moon from the 3D Moon's colour map
 │
 ├── tests/                   # Automated tests (pytest)
 │   ├── conftest.py          # Runs database tests on SQLite and PostgreSQL
@@ -493,12 +496,14 @@ production database.
 | `terrain/data/lola_ldem4_m.npy` | NASA LRO LOLA LDEM_4 | Public domain |
 | `frontend/textures/moon_color_4k.jpg` | LROC colour map, [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (NASA's Scientific Visualization Studio) | Public domain (NASA) |
 | `frontend/textures/moon_normal_4k.jpg` | Computed from LOLA `ldem_16.tif`, [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (NASA's Scientific Visualization Studio) | Public domain (NASA) |
+| `frontend/photos/moon-nearside-*.jpg` | The near side at full Moon, rendered from `frontend/textures/moon_color_4k.jpg` (above) | Public domain (NASA) |
 | `simulation/data/landing_site_craters.json` | Robbins (2018) lunar crater database, via [Zenodo record 21500453](https://zenodo.org/records/21500453) | CC BY 4.0 |
 | `simulation/data/landing_site_craters.json` (unit flags, areas, outlines) | [Unified Geologic Map of the Moon, 1:5M](https://astrogeology.usgs.gov/search/map/unified_geologic_map_of_the_moon_1_5m_2020) (Fortezzo, Spudis & Harrel 2020), USGS | Public domain |
 | `simulation/data/change6_count.json` | Chang'e-6 landing-site crater count, [Craterstats](https://github.com/ggmichael/craterstats) sample data (G. Michael) | BSD 3-Clause |
 
 The Moon textures are rebuilt with `python scripts/build_moon_textures.py lroc_color_poles_8k.tif ldem_16.tif`
-(download links in the script).
+(download links in the script).  The lobby's full Moon is rebuilt from them with
+`python scripts/build_lobby_moon.py` (no download).
 
 The crater files are rebuilt from the originals with
 `python scripts/build_crater_data.py ROBBINS_CSV CHANGE6_SCC GEOUNITS_SHP` (see the script for download

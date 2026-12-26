@@ -50,9 +50,13 @@ function setStoredUser(user) {
 const LOGIN_PATH = '/login';
 const LOBBY_PATH = '/';
 const HOME_PATH = '/home';
-const PUBLIC_PATHS = new Set([LOBBY_PATH, LOGIN_PATH]);
-// Where signing in lands anyway, so no page to come back to is kept for them
-const LANDING_PATHS = new Set([LOBBY_PATH, HOME_PATH]);
+// The lobby for visitors who are not signed in: open to anyone, like the
+// sign-in page
+const GUEST_LOBBY_PATH = '/lobby';
+const PUBLIC_PATHS = new Set([LOBBY_PATH, GUEST_LOBBY_PATH, LOGIN_PATH]);
+// Where signing in lands anyway, or a front page with nothing to come back
+// to, so no page to return to is kept for them
+const LANDING_PATHS = new Set([LOBBY_PATH, GUEST_LOBBY_PATH, HOME_PATH]);
 
 function isLoginPage() {
     return window.location.pathname === LOGIN_PATH;

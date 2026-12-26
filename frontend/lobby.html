@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="This crater on the Moon is 85 km wide. Guess how big the rock that made it was, then work it out yourself in LunaLab.">
+    <title>LunaLab — A crater, and the rock that made it</title>
+    <link rel="stylesheet" href="/static/styles.css?v=25">
+    <!-- Handwriting for the notes on the Moon, as on the sign-in page -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+    <link rel="preload" as="image" href="/static/photos/moon-nearside-1200.jpg"
+          imagesrcset="/static/photos/moon-nearside-1200.jpg 1200w, /static/photos/moon-nearside-2048.jpg 2048w"
+          imagesizes="(max-width: 1099px) 150vw, 64vw" fetchpriority="high">
+    <style>
+        /*
+         * The lobby: what someone who is not signed in sees first.  One
+         * screen, a real full Moon (scripts/build_lobby_moon.py) with
+         * Tycho circled by hand, and one question about it.  The page that
+         * explains every tool is the one you land on once signed in.
+         */
+        [hidden] { display: none !important; }
+
+        .hall {
+            --impact: #f07d2a;
+            --font-hand: 'Caveat', 'LXGW WenKai TC', var(--font-heading);
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --night: #07090c;
+            --focus-ring: var(--accent);
+            /* Light specks on the night, so it is never one flat colour */
+            --night-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background: var(--night);
+            color: #ffffff;
+        }
+        /* Not the inner pages' photographed ground: the night the Moon hangs in */
+        body.hall::before {
+            background:
+                var(--night-grain),
+                radial-gradient(ellipse 75% 65% at 78% 32%, #121821 0%, var(--night) 72%);
+        }
+        .hall .app-wrapper { overflow-x: clip; }
+
+        /* --- The stage: the Moon on the right, the question on the left --- */
+        .hall-stage {
+            position: relative;
+            min-height: calc(100vh - 60px);
+            min-height: calc(100svh - 60px);
+            overflow: hidden;
+        }
+
+        /* The Moon, as large as the screen allows, held so that Tycho sits
+           at a chosen point (--fx, --fy) and its left edge stays clear of
+           the text.  Tycho is at (--tx, --ty) of the picture.  Its size
+           follows the height, which on a squarish window would push the
+           notes off the right edge: they end by 72.6% of the picture (the
+           answer note's quarter, from 47.6%), so the Moon is never so large
+           that this point comes within 1rem of the edge. */
+        /* The first screen's height, not the stage's: the answer opening
+           under the question makes the stage taller, and must not move the Moon */
+        .hall-moon {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(100vh - 60px);
+            height: calc(100svh - 60px);
+            margin: 0;
+            container-type: size;
+            pointer-events: none;
+            --tx: 0.4283;
+            --ty: 0.8430;
+            --fx: 0.72;
+            --fy: 0.74;
+            --text-end: calc(max((100cqw - 1200px) / 2, 0px) + 1.5rem + min(32rem, 40cqw));
+            --side: min(max(112cqh, 58cqw), (100cqw - var(--text-end) - 2rem - 1rem) / 0.726);
+        }
+        .hall-moon__frame {
+            position: absolute;
+            width: var(--side);
+            height: var(--side);
+            left: max(var(--fx) * 100cqw - var(--tx) * var(--side), var(--text-end) + 2rem);
+            top: calc(var(--fy) * 100cqh - var(--ty) * var(--side));
+            container-type: inline-size;
+        }
+        /* Moonlight on the night round the disc */
+        .hall-moon__frame::before {
+            content: '';
+            position: absolute;
+            inset: -16%;
+            border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(208, 218, 230, 0.15) 74%, rgba(208, 218, 230, 0.05) 86%, transparent 100%);
+            animation: moonIn 1.6s var(--ease-out) both;
+        }
+        .hall-moon__frame img,
+        .hall-moon__ink {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .hall-moon__frame img {
+            border-radius: 50%;          /* the picture is the disc and black corners */
+            animation: moonIn 1.6s var(--ease-out) both;
+        }
+        @keyframes moonIn {
+            from { opacity: 0; transform: scale(1.03); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        /* --- The notes on the Moon: a loop round Tycho, words beside it --- */
+        .hall-moon__ink { overflow: visible; }
+        .hall-pen {
+            fill: none;
+            stroke: var(--impact);
+            stroke-width: 3.2px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+            stroke-dasharray: 1;
+            stroke-dashoffset: 1;
+            animation: ink 1.1s linear 1.1s forwards;
+        }
+        @keyframes ink { to { stroke-dashoffset: 0; } }
+        /* In the picture's own proportions (scripts/build_lobby_moon.py
+           prints them): Tycho at 42.8% across and 84.3% down, the loop
+           reaching 46.4% on its right */
+        .hall-note {
+            position: absolute;
+            left: 47.6%;
+            margin: 0;
+            font-family: var(--font-hand);
+            line-height: 1;
+            white-space: nowrap;
+            color: #f6f1e7;
+            text-shadow: 0 0 2px rgba(6, 8, 11, 0.95), 0 0 6px rgba(6, 8, 11, 0.85), 0 0 16px rgba(6, 8, 11, 0.65);
+            opacity: 0;
+            animation: noteIn 0.6s var(--ease-out) forwards;
+        }
+        .hall-note--name { top: 79.4%; font-size: 4.6cqw; font-weight: 700; animation-delay: 2.1s; }
+        .hall-note--size { top: 83.9%; font-size: 3cqw; font-weight: 700; color: #ffb27a; animation-delay: 2.3s; }
+        /* Kept within a quarter of the picture, which the Moon's size
+           leaves room for (see .hall-moon): a second line, broken at a
+           space, when the words need it */
+        .hall-note--answer {
+            top: 87.6%;
+            font-size: 2.7cqw;
+            font-weight: 500;
+            line-height: 1.15;
+            white-space: normal;
+            word-break: keep-all;
+            max-width: 25%;
+            animation: none;
+        }
+        /* Out of sight, and out of a screen reader's reach, until you guess */
+        .hall-note--answer { visibility: hidden; }
+        .hall-note--answer.is-shown { visibility: visible; animation: noteIn 0.6s var(--ease-out) forwards; }
+        html[lang^="zh"] .hall-note--name { font-size: 4cqw; }
+        html[lang^="zh"] .hall-note--size { font-size: 2.7cqw; }
+        html[lang^="zh"] .hall-note--answer { font-size: 2.4cqw; }
+        @keyframes noteIn {
+            from { opacity: 0; transform: translateY(0.6cqw); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        /* --- The question ------------------------------------------------- */
+        .hall-text {
+            position: relative;
+            z-index: 1;
+            padding-top: clamp(2.5rem, 10vh, 6.5rem);
+            padding-bottom: var(--space-3xl);
+        }
+        .hall-text__inner { max-width: min(32rem, 40vw); }
+        .hall-kicker {
+            font-family: var(--font-hand);
+            font-weight: 700;
+            font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+            line-height: 1.1;
+            color: var(--impact);
+            margin: 0 0 0.4rem;
+        }
+        .hall-question {
+            font-weight: 900;
+            font-size: clamp(2.3rem, 4.2vw, 3.7rem);
+            line-height: 1.02;
+            letter-spacing: -0.01em;
+            text-transform: none;
+            color: #ffffff;
+            max-width: 13ch;
+            text-wrap: balance;
+            margin: 0 0 var(--space-xl);
+        }
+        html[lang^="zh"] .hall-question {
+            max-width: none;
+            word-break: keep-all;      /* break only after the comma */
+            font-size: clamp(2rem, 3.6vw, 3.2rem);
+            line-height: 1.18;
+        }
+
+        .hall-guesses {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: var(--space-lg);
+        }
+        .hall-guess {
+            min-height: 3rem;
+            padding: 0 1.15rem;
+            border: 0;
+            border-radius: 0;
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+            color: #ffffff;
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+        }
+        .hall-guess:hover { box-shadow: inset 0 0 0 2px var(--impact); color: var(--impact); }
+        .hall-guess[aria-pressed="true"] {
+            background: rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.75);
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+        /* Once you have guessed, the right one is marked whichever you picked */
+        .hall-guess.is-right,
+        .hall-guess.is-right:hover {
+            background: var(--impact);
+            color: #212931;
+            box-shadow: none;
+            text-decoration: none;
+        }
+
+        .hall-answer__body {
+            max-width: 46ch;
+            margin: 0 0 var(--space-lg);
+            line-height: 1.75;
+            color: rgba(255, 255, 255, 0.88);
+            animation: answerIn 0.5s var(--ease-out);
+        }
+        .hall-answer__body p { margin: 0 0 0.6rem; text-wrap: pretty; }
+        .hall-verdict {
+            font-family: var(--font-heading);
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: #ffffff;
+        }
+        @keyframes answerIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        .hall-what {
+            text-wrap: pretty;
+            max-width: 44ch;
+            margin: 0 0 var(--space-xl);
+            line-height: 1.75;
+            color: rgba(255, 255, 255, 0.78);
+        }
+        .hall-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-md) var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+        .btn.btn--impact {
+            background: var(--impact);
+            color: #212931;
+            box-shadow: none;
+        }
+        .btn.btn--impact:hover,
+        .btn.btn--impact:focus-visible {
+            background: #ffffff;
+            color: #212931;
+        }
+        .hall-signin { margin: 0; color: rgba(255, 255, 255, 0.78); }
+        /* The site's links are drawn for the white panel; on the night, white
+           with a dotted line that turns orange */
+        /* Same weight as styles.css's `main a:not(.btn):not(...):not(...)`, so
+           its dotted border gives way to this underline */
+        .hall main a:not(.btn):not([class*="card"]):not(.modebar-btn) {
+            color: #ffffff;
+            border-bottom: 0;
+            text-decoration: underline dotted rgba(255, 255, 255, 0.7);
+            text-underline-offset: 4px;
+            /* Inline padding grows the tap area to 44px without moving any line */
+            padding: 0.75rem 0;
+        }
+        .hall main a:not(.btn):not([class*="card"]):not(.modebar-btn):hover {
+            color: var(--impact);
+            text-decoration-color: var(--impact);
+        }
+        .hall-credit {
+            text-wrap: balance;
+            margin: 0;
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.62);
+        }
+
+        /* --- Phones and narrow windows: the Moon on top, cut to Tycho ----- */
+        @media (max-width: 1099px) {
+            .hall-stage { min-height: 0; }
+            .hall-moon {
+                position: relative;
+                inset: auto;
+                height: min(max(40vh, 46vw), 52vh);
+                height: min(max(40svh, 46vw), 52svh);
+                --fx: 0.5;
+                --fy: 0.56;
+                /* Close in on Tycho, but on a wide short strip (a tablet on its
+                   side) not so close that the Moon stops reading as the Moon */
+                --side: min(max(150cqw, 160cqh), 260cqh);
+            }
+            .hall-moon__frame { left: calc(var(--fx) * 100cqw - var(--tx) * var(--side)); }
+            .hall-text { padding-top: var(--space-lg); }
+            .hall-text__inner { max-width: 36rem; }
+            .hall-note--answer { max-width: 27%; }
+        }
+
+        /* Reduced motion: the Moon and its notes are simply there */
+        @media (prefers-reduced-motion: reduce) {
+            .hall-moon__frame::before,
+            .hall-moon__frame img,
+            .hall-answer__body { animation: none; }
+            .hall-note, .hall-note--answer.is-shown { animation: none; opacity: 1; }
+            .hall-note--answer { opacity: 0; }
+            .hall-note--answer.is-shown { opacity: 1; }
+            .hall-pen { animation: none; stroke-dashoffset: 0; }
+        }
+    </style>
+</head>
+<body class="hall">
+<div class="app-wrapper">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container navbar__inner">
+            <a href="/" class="navbar__brand">
+                <span class="navbar__brand-icon" aria-hidden="true"></span>
+                LunaLab
+            </a>
+            <ul class="navbar__links">
+                <li class="navbar__group">
+                    <button type="button" class="navbar__group-btn" aria-expanded="false" aria-controls="nav-impact">Impact</button>
+                    <ul class="navbar__menu" id="nav-impact">
+                        <li><a href="/moon" class="navbar__link">3D Moon</a></li>
+                        <li><a href="/experiment" class="navbar__link">Experiment</a></li>
+                        <li><a href="/challenge" class="navbar__link">Challenges</a></li>
+                    </ul>
+                </li>
+                <li class="navbar__group">
+                    <button type="button" class="navbar__group-btn" aria-expanded="false" aria-controls="nav-reverse">Reverse</button>
+                    <ul class="navbar__menu" id="nav-reverse">
+                        <li><a href="/inference" class="navbar__link">Inference</a></li>
+                        <li><a href="/batch" class="navbar__link">Batch</a></li>
+                        <li><a href="/case-study" class="navbar__link">Case Study</a></li>
+                        <li><a href="/surface-age" class="navbar__link">Surface Age</a></li>
+                        <li><a href="/equilibrium" class="navbar__link">Equilibrium</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="hall-stage">
+        <figure class="hall-moon" aria-label="The near side of the Moon at full Moon, with the crater Tycho circled">
+            <div class="hall-moon__frame">
+                <img src="/static/photos/moon-nearside-1200.jpg"
+                     srcset="/static/photos/moon-nearside-1200.jpg 1200w, /static/photos/moon-nearside-2048.jpg 2048w"
+                     sizes="(max-width: 1099px) 150vw, 64vw" alt="" width="2048" height="2048" fetchpriority="high">
+                <!-- In the picture's own pixels (2048x2048): Tycho's centre is
+                     at (877, 1726) and its rim 50 x 36 across; see the build script -->
+                <svg class="hall-moon__ink" viewBox="0 0 2048 2048" aria-hidden="true">
+                    <path class="hall-pen" pathLength="1" d="M810 1745C810 1746 813 1750 815 1753C817 1756 819 1759 822 1761C825 1763 828 1766 831 1768C834 1770 838 1771 842 1773C845 1774 849 1776 853 1777C858 1778 862 1779 866 1779C870 1780 874 1781 879 1781C883 1781 888 1781 892 1781C897 1781 901 1780 905 1779C910 1778 914 1776 917 1774C921 1772 924 1770 927 1768C930 1765 933 1762 935 1760C937 1757 939 1754 941 1751C943 1748 945 1745 946 1742C947 1740 949 1736 949 1733C950 1730 951 1727 951 1724C951 1721 950 1717 949 1714C948 1711 947 1708 945 1705C943 1702 941 1699 939 1697C936 1694 933 1692 930 1689C927 1687 924 1685 920 1683C917 1682 913 1680 909 1679C905 1677 901 1676 897 1675C893 1674 889 1673 885 1673C881 1672 876 1671 872 1671C867 1670 862 1670 858 1671C853 1671 848 1672 844 1673C840 1675 836 1677 833 1679C829 1681 826 1684 823 1687C821 1689 819 1692 817 1695C815 1698 813 1701 811 1704C810 1707 808 1710 807 1713C805 1716 804 1719 803 1722C803 1725 802 1729 802 1732C802 1735 803 1739 804 1742C805 1745 807 1748 808 1751C810 1754 813 1757 815 1760C818 1763 821 1765 824 1768C827 1770 831 1772 835 1774C839 1776 845 1778 847 1778"/>
+                </svg>
+                <p class="hall-note hall-note--name">Tycho</p>
+                <p class="hall-note hall-note--size">85 km wide</p>
+                <p class="hall-note hall-note--answer" id="hall-note-answer">LunaLab: a 5.5 km rock</p>
+            </div>
+        </figure>
+
+        <div class="container hall-text">
+            <div class="hall-text__inner">
+                <p class="hall-kicker">This crater is 85 km wide.</p>
+                <h1 class="hall-question" id="hall-question">How big was the rock that made it?</h1>
+
+                <div class="hall-guesses" role="group" aria-labelledby="hall-question">
+                    <button type="button" class="hall-guess" data-km="0.5" aria-pressed="false">500 m across</button>
+                    <button type="button" class="hall-guess" data-km="5" aria-pressed="false">5 km across</button>
+                    <button type="button" class="hall-guess" data-km="40" aria-pressed="false">40 km across</button>
+                </div>
+
+                <!-- The numbers are LunaLab's own model: 85 km at 18 km/s and
+                     45° takes a 5.5 km rock (crater_model.run_simulation) -->
+                <!-- Announced when it opens: the live region is there from the start -->
+                <div class="hall-answer" id="hall-answer" aria-live="polite">
+                    <div class="hall-answer__body" hidden>
+                        <p class="hall-verdict" data-verdict="right" hidden>Right: about 5 km.</p>
+                        <p class="hall-verdict" data-verdict="bigger" hidden>Bigger than that: about 5 km.</p>
+                        <p class="hall-verdict" data-verdict="smaller" hidden>Much smaller: about 5 km.</p>
+                        <p>LunaLab works it out at 5.5 km, hitting at a typical 18 km/s and 45°. The crater comes out 15 times as wide as the rock; a small one can be 60 times as wide.</p>
+                        <p>Working back from a crater to the rock is what LunaLab's Reverse tools do.</p>
+                    </div>
+                </div>
+
+                <p class="hall-what">Pick a spot on a 3D Moon and throw a rock at it, earn levels on four missions, or start from a crater and get the rock back.</p>
+
+                <div class="hall-actions">
+                    <a href="/login?tab=register" class="btn btn--impact btn--lg" id="hall-signup">Sign up and throw your first rock</a>
+                    <p class="hall-signin">Already have an account? <a href="/login" id="hall-signin">Sign in</a></p>
+                </div>
+
+                <p class="hall-credit">Moon: NASA LRO mosaic, from NASA's CGI Moon Kit · Numbers: LunaLab's impact model</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            LunaLab v0.2.0 — Collins-Pike Lunar Crater Scaling Model · Educational prototype
+        </div>
+    </footer>
+
+</div>
+
+<script src="/static/i18n.js?v=15"></script>
+<script src="/static/app.js?v=20"></script>
+<script>
+// The guess: whichever you pick, the answer opens, the right size is
+// marked and a note joins the loop on the Moon.  You can pick again.
+(function () {
+    const RIGHT_KM = 5;
+    const guesses = [...document.querySelectorAll('.hall-guess')];
+    const answer = document.querySelector('.hall-answer__body');
+    const note = document.getElementById('hall-note-answer');
+    guesses.forEach(guess => guess.addEventListener('click', () => {
+        const km = Number(guess.dataset.km);
+        const verdict = km === RIGHT_KM ? 'right' : km < RIGHT_KM ? 'bigger' : 'smaller';
+        for (const g of guesses) {
+            g.setAttribute('aria-pressed', String(g === guess));
+            g.classList.toggle('is-right', Number(g.dataset.km) === RIGHT_KM);
+        }
+        for (const line of answer.querySelectorAll('[data-verdict]')) {
+            line.hidden = line.dataset.verdict !== verdict;
+        }
+        answer.hidden = false;
+        note.classList.add('is-shown');
+    }));
+})();
+</script>
+</body>
+</html>

@@ -250,6 +250,13 @@ def test_home_page_is_served(client):
     assert 'id="home-latest"' in res.text
 
 
+def test_the_guest_lobby_is_served(client):
+    """/lobby, the lobby for visitors who are not signed in, is served to anyone."""
+    res = client.get("/lobby")
+    assert res.status_code == 200
+    assert 'class="hall-question"' in res.text
+
+
 # ---------------------------------------------------------------------------
 # XP anti-farming
 # ---------------------------------------------------------------------------
