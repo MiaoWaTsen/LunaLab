@@ -143,6 +143,47 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------------------
+// Visits: every page counts the visit, once a day per browser
+// ---------------------------------------------------------------------------
+
+// Counted here, on every page, and not only in the lobby that shows the
+// number: signed in, the lobby sends you on to / before its own scripts
+// run, so a count kept there missed everyone signed in.  The server also
+// counts one address at most once every ten minutes (routers/visits.py).
+const VISIT_DAY_KEY = 'lunalab_visit_day';
+let _visitRequest = null;
+
+function _visitToday() {
+    return new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, local
+}
+
+/** Count this visit unless this browser was counted today.  Resolves to
+ *  the total when it asked the server, otherwise to null. */
+function countVisit() {
+    if (_visitRequest) return _visitRequest;
+    let counted = false;
+    try { counted = localStorage.getItem(VISIT_DAY_KEY) === _visitToday(); } catch (_) { /* private window */ }
+    _visitRequest = counted ? Promise.resolve(null) : fetch(`${API_BASE}/api/visits`, { method: 'POST' })
+        .then(res => res.ok ? res.json() : Promise.reject(res.status))
+        .then(data => {
+            try { localStorage.setItem(VISIT_DAY_KEY, _visitToday()); } catch (_) { /* not remembered */ }
+            return data.total;
+        })
+        .catch(() => null);   // not counted; the next page tries again
+    return _visitRequest;
+}
+
+/** The visits so far, this one included (null if they cannot be fetched). */
+function getVisitTotal() {
+    return countVisit().then(total => total ?? fetch(`${API_BASE}/api/visits`)
+        .then(res => res.ok ? res.json() : Promise.reject(res.status))
+        .then(data => data.total)
+        .catch(() => null));
+}
+
+countVisit();
+
+// ---------------------------------------------------------------------------
 // API helpers
 // ---------------------------------------------------------------------------
 

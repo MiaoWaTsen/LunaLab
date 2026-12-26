@@ -519,7 +519,7 @@
 </div>
 
 <script src="/static/i18n.js?v=19"></script>
-<script src="/static/app.js?v=21"></script>
+<script src="/static/app.js?v=22"></script>
 <script>
 // The guess: whichever you pick, the answer opens, the right size is
 // marked and a note joins the loop on the Moon.  You can pick again.
@@ -544,29 +544,16 @@
 })();
 </script>
 <script>
-// Visits: counted once a day per browser (the server also counts an address
-// at most once every ten minutes), then shown on split-flap tiles that flip
-// up from 0 once they come into view.
+// Visits: app.js counts them, on every page; here the total is shown on
+// split-flap tiles that flip up from 0 once they come into view.
 (function () {
     const box = document.getElementById('hall-visits');
     const tiles = document.getElementById('hall-visits-tiles');
     const spoken = document.getElementById('hall-visits-sr');
-    const DAY_KEY = 'lunalab_visit_day';
     const FLAP_MS = 90;
-    const today = new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, local
 
-    let counted = false;
-    try { counted = localStorage.getItem(DAY_KEY) === today; } catch (e) { /* private window */ }
-
-    fetch('/api/visits', { method: counted ? 'GET' : 'POST' })
-        .then(res => res.ok ? res.json() : Promise.reject(res.status))
-        .then(data => {
-            if (!counted) {
-                try { localStorage.setItem(DAY_KEY, today); } catch (e) { /* not remembered */ }
-            }
-            show(data.total);
-        })
-        .catch(() => {});   // no counter rather than a broken one
+    // No counter rather than a broken one
+    getVisitTotal().then(total => { if (total !== null) show(total); });
 
     function show(total) {
         const digits = String(total).padStart(6, '0').split('').map(Number);
