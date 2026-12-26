@@ -4,7 +4,8 @@ scripts/build_lobby_moon.py from the 3D Moon's colour map.  These tests check
 the projection (centre, north up, east right, the disc filling the square),
 that the lobby asks for pictures that are there at the sizes the script
 writes, and that what frontend/lobby.html draws over the picture is still on
-Tycho.
+Tycho.  The answer under the lobby's guess is checked against LunaLab's own
+model and against the experiment page's Tycho preset.
 """
 
 import math
@@ -16,6 +17,8 @@ from PIL import Image
 
 from scripts.build_lobby_moon import (MASTER, OUT_DIR, SIZES, TYCHO_LAT, TYCHO_LON,
                                       disc_lat_lon, project, tycho_in_picture)
+from simulation.crater_model import (DEFAULT_IMPACTOR_DENSITY, LUNAR_GRAVITY, LUNAR_TARGET_DENSITY,
+                                     ImpactParameters, run_simulation)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,3 +97,38 @@ def test_the_lobby_holds_tycho_where_the_picture_has_it():
     ty = float(re.search(r"--ty:\s*([\d.]+)", html).group(1))
     assert math.isclose(tx, cx / MASTER, abs_tol=5e-4)
     assert math.isclose(ty, cy / MASTER, abs_tol=5e-4)
+
+
+def crater_m(rock_m, speed_km_s, angle):
+    """LunaLab's crater for a rock, with the API's default densities and the Moon's gravity."""
+    return run_simulation(ImpactParameters(
+        impactor_diameter=rock_m, impact_velocity=speed_km_s * 1000, impact_angle=angle,
+        impactor_density=DEFAULT_IMPACTOR_DENSITY, target_density=LUNAR_TARGET_DENSITY,
+        surface_gravity=LUNAR_GRAVITY)).crater_diameter
+
+
+def test_the_lobby_s_answer_is_the_model_s_and_the_tycho_preset_s():
+    """A visitor who signs up and tries the experiment page's Tycho preset
+    meets the rock the lobby told them about, and the model agrees."""
+    html = lobby_html()
+    wide_km = int(re.search(r"This crater is (\d+) km wide\.", html).group(1))
+    rock_km, speed, angle = map(int, re.search(
+        r"works it out at about (\d+) km, hitting at (\d+) km/s and (\d+)°", html).groups())
+    times, small_times = map(int, re.search(
+        r"comes out (\d+) times as wide as the rock; a small one can be (\d+) times", html).groups())
+    assert f"LunaLab: a {rock_km} km rock" in html
+    assert html.count(f"about {rock_km} km.") == 3  # the three verdicts
+
+    with open(os.path.join(ROOT, "frontend", "experiment.html"), encoding="utf-8") as f:
+        preset = re.search(r'<button[^>]*data-diam="(\d+)" data-vel="(\d+)" data-angle="(\d+)"'
+                           r'[^>]*Tycho Crater scale', f.read())
+    assert tuple(map(int, preset.groups())) == (rock_km * 1000, speed * 1000, angle)
+
+    # Back from the crater to the rock, as the Reverse tools work
+    lo, hi = 1000.0, 20000.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if crater_m(mid, speed, angle) < wide_km * 1000 else (lo, mid)
+    assert round(lo / 1000) == rock_km
+    assert round(wide_km * 1000 / lo) == times
+    assert round(crater_m(5, speed, angle) / 5, -1) == small_times

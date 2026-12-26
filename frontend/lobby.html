@@ -380,7 +380,7 @@
                 </svg>
                 <p class="hall-note hall-note--name">Tycho</p>
                 <p class="hall-note hall-note--size">85 km wide</p>
-                <p class="hall-note hall-note--answer" id="hall-note-answer">LunaLab: a 5.5 km rock</p>
+                <p class="hall-note hall-note--answer" id="hall-note-answer">LunaLab: a 6 km rock</p>
             </div>
         </figure>
 
@@ -395,15 +395,17 @@
                     <button type="button" class="hall-guess" data-km="40" aria-pressed="false">40 km across</button>
                 </div>
 
-                <!-- The numbers are LunaLab's own model: 85 km at 18 km/s and
-                     45° takes a 5.5 km rock (crater_model.run_simulation) -->
+                <!-- The numbers are LunaLab's own model (crater_model.run_simulation):
+                     85 km at 16 km/s and 45° takes a 5.9 km rock, and a 6 km rock
+                     makes 86 km, as experiment.html's Tycho preset says.  No
+                     "typical" speed: the missions' tips give the mean as 18 km/s -->
                 <!-- Announced when it opens: the live region is there from the start -->
                 <div class="hall-answer" id="hall-answer" aria-live="polite">
                     <div class="hall-answer__body" hidden>
-                        <p class="hall-verdict" data-verdict="right" hidden>Right: about 5 km.</p>
-                        <p class="hall-verdict" data-verdict="bigger" hidden>Bigger than that: about 5 km.</p>
-                        <p class="hall-verdict" data-verdict="smaller" hidden>Much smaller: about 5 km.</p>
-                        <p>LunaLab works it out at 5.5 km, hitting at a typical 18 km/s and 45°. The crater comes out 15 times as wide as the rock; a small one can be 60 times as wide.</p>
+                        <p class="hall-verdict" data-verdict="right" hidden>Right: about 6 km.</p>
+                        <p class="hall-verdict" data-verdict="bigger" hidden>Bigger than that: about 6 km.</p>
+                        <p class="hall-verdict" data-verdict="smaller" hidden>Much smaller: about 6 km.</p>
+                        <p>LunaLab works it out at about 6 km, hitting at 16 km/s and 45°. The crater comes out 14 times as wide as the rock; a small one can be 60 times as wide.</p>
                         <p>Working back from a crater to the rock is what LunaLab's Reverse tools do.</p>
                     </div>
                 </div>
@@ -429,7 +431,7 @@
 
 </div>
 
-<script src="/static/i18n.js?v=15"></script>
+<script src="/static/i18n.js?v=16"></script>
 <script src="/static/app.js?v=20"></script>
 <script>
 // The guess: whichever you pick, the answer opens, the right size is
