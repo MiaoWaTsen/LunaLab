@@ -670,7 +670,7 @@
 "Made by <0/>, a student of Computer Science and Information Engineering, National Cheng Kung University": [null, "由國立成功大學資訊工程學系學生 <0/> 製作"],
 "Research in progress: LunaLab's <0>crater equilibrium</0> simulation turned up a bias in a published model, now being checked with collaborators.": [null, "研究進行中：LunaLab 的<0>撞擊坑平衡</0>模擬，發現一個已發表模型的偏差，正與合作者一起驗證。"],
 "Research note": [null, "研究說明"],
-"Working from this simulation, we found a systematic bias in a published analytical model of crater equilibrium and derived a correction factor for it (in LunaLab's model, <0>EquilibriumModel.discreteness_factor</0>).": [null, "我們從這個模擬出發，發現一個已發表的撞擊坑平衡解析模型有系統性偏差，並推導出修正因子（在 LunaLab 的模型裡是 <0>EquilibriumModel.discreteness_factor</0>）。"],
+"Working from this simulation, we found a systematic bias in a published analytical model of crater equilibrium and derived a correction factor for it.": [null, "我們從這個模擬出發，發現一個已發表的撞擊坑平衡解析模型有系統性偏差，並推導出修正因子。"],
 "With collaborators, we are now checking the correction against an independent crater simulation code. A paper is in preparation.": [null, "我們正與合作者用另一套獨立的撞擊坑模擬程式驗證這個修正，論文準備中。"],
 "Visits": [null, "造訪次數"],
 "Visits: {0}": [null, "造訪次數：{0}"],
