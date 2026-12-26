@@ -88,7 +88,7 @@ def open_moon(browser, base, color_png, dpr=1, even_light=False):
     page.route("**/static/textures/moon_normal_4k.jpg", lambda r: r.fulfill(status=200, content_type="image/png", body=FLAT_NORMAL))
     page.route("**/api/moon/illumination", lambda r: r.continue_(url=f"{base}/api/moon/illumination?at={AT}"))
     register(page, base)
-    wait_url(page, f"{base}/home")    # registering lands on /home; navigating sooner is interrupted
+    wait_url(page, f"{base}/")    # registering lands on the main page; navigating sooner is interrupted
     try:
         goto(page, f"{base}/moon")
         page.wait_for_selector("#loading-overlay", state="hidden")
@@ -204,7 +204,7 @@ def test_colour_map_resolves_one_texel_per_pixel(webgl_browser, server, viewport
     page.on("request", lambda r: requested.append(r.url) if "moon_color_" in r.url else None)
     page.route("**/static/textures/moon_*.jpg", lambda r: r.fulfill(status=200, content_type="image/png", body=FLAT_NORMAL))
     register(page, server["base"])
-    wait_url(page, f"{server['base']}/home")
+    wait_url(page, f"{server['base']}/")
     goto(page, f"{server['base']}/moon")
     try:
         page.wait_for_function("document.querySelector('#moon-container canvas')")

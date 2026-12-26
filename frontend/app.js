@@ -41,22 +41,25 @@ function setStoredUser(user) {
 }
 
 // ---------------------------------------------------------------------------
-// Login guard — the lobby and the sign-in page are open to everyone; every
-// other page needs a session, and sends you to sign in first.  Signed in,
-// your own page (/home) takes the lobby's place: the lobby sends you on to
-// it (see index.html), and signing in lands there.
+// Login guard — the lobby (/lobby) and the sign-in page are open to
+// everyone; every other page needs a session.  The main page (/) is the
+// front page for signed-in players: signed out, the lobby stands in for it
+// (index.html sends you on), and signing in lands there.  Any other page
+// asks you to sign in first, then brings you back.
 // ---------------------------------------------------------------------------
 
 const LOGIN_PATH = '/login';
-const LOBBY_PATH = '/';
-const HOME_PATH = '/home';
-// The lobby for visitors who are not signed in: open to anyone, like the
-// sign-in page
-const GUEST_LOBBY_PATH = '/lobby';
-const PUBLIC_PATHS = new Set([LOBBY_PATH, GUEST_LOBBY_PATH, LOGIN_PATH]);
+// The front page, signed in: what LunaLab does, and the way to every tool
+const MAIN_PATH = '/';
+// The front page for visitors who are not signed in: a crater, a guess, and
+// the way in (signed in, it sends you on to the main page)
+const LOBBY_PATH = '/lobby';
+// Your progress: your level, missions, runs and background jobs
+const PROGRESS_PATH = '/home';
+const PUBLIC_PATHS = new Set([LOBBY_PATH, LOGIN_PATH]);
 // Where signing in lands anyway, or a front page with nothing to come back
 // to, so no page to return to is kept for them
-const LANDING_PATHS = new Set([LOBBY_PATH, GUEST_LOBBY_PATH, HOME_PATH]);
+const LANDING_PATHS = new Set([MAIN_PATH, LOBBY_PATH]);
 
 function isLoginPage() {
     return window.location.pathname === LOGIN_PATH;
@@ -87,8 +90,8 @@ function safeNextPath(next) {
     return url.pathname + url.search + url.hash;
 }
 
-// The sign-in page, remembering where to come back to (not for the lobby or
-// your own page: signing in lands there anyway); register: open it on
+// The sign-in page, remembering where to come back to (not for the front
+// pages: signing in lands on the main page anyway); register: open it on
 // "Create Account"
 function loginUrl(next, { register = false } = {}) {
     const params = new URLSearchParams();
@@ -99,9 +102,9 @@ function loginUrl(next, { register = false } = {}) {
     return query ? `${LOGIN_PATH}?${query}` : LOGIN_PATH;
 }
 
-// After signing in: the page that sent you (?next=), or your own page
+// After signing in: the page that sent you (?next=), or the main page
 function afterLoginPath() {
-    return safeNextPath(new URLSearchParams(window.location.search).get('next')) || HOME_PATH;
+    return safeNextPath(new URLSearchParams(window.location.search).get('next')) || MAIN_PATH;
 }
 
 function redirectToLogin() {
@@ -110,11 +113,11 @@ function redirectToLogin() {
 }
 
 // Signed out on a page that needs an account (never signed in, or the
-// session ran out).  Your own page has nothing to show without you, so the
-// lobby, the signed-out front page, stands in for it; any other page asks
-// you to sign in and then brings you back.
+// session ran out).  The main page has the lobby, the signed-out front page,
+// to stand in for it; any other page asks you to sign in and then brings
+// you back.
 function leaveSignedOutPage() {
-    if (window.location.pathname === HOME_PATH) window.location.replace(LOBBY_PATH);
+    if (window.location.pathname === MAIN_PATH) window.location.replace(LOBBY_PATH);
     else redirectToLogin();
 }
 
@@ -199,7 +202,7 @@ async function apiRequest(method, path, body) {
     const res = await fetch(`${API_BASE}${path}`, opts);
 
     // Session expired or revoked → sign in again, then back to this page
-    // (from your own page, the lobby; see leaveSignedOutPage).  The lobby is
+    // (from the main page, the lobby; see leaveSignedOutPage).  The lobby is
     // open to everyone: it only shows the way in again.
     // (login/register return 401 for bad credentials, so skip those)
     if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
@@ -597,19 +600,21 @@ function escapeHtml(str) {
 
 function updateNavUser() {
     const user = getStoredUser();
-    // The name in the corner goes home: your own page signed in, else the lobby
-    document.querySelector('.navbar__brand')?.setAttribute('href', user ? HOME_PATH : LOBBY_PATH);
+    // The name in the corner goes to the front page: the main page signed
+    // in, else the lobby
+    document.querySelector('.navbar__brand')?.setAttribute('href', user ? MAIN_PATH : LOBBY_PATH);
     const container = document.getElementById('nav-user-slot');
     if (!container) return;
 
     if (user) {
         // The badge opens a menu, like the navbar's groups: the user's own
-        // pages (History, and Compare under it) and Logout
+        // pages (My progress; History, and Compare under it) and Logout
         const here = window.location.pathname;
+        const onProgress = here === PROGRESS_PATH;
         const onHistory = here === '/history' || here === '/compare';
         container.innerHTML = `
             <div class="navbar__group navbar__group--user">
-                <button type="button" class="user-badge navbar__group-btn${onHistory ? ' navbar__group-btn--active' : ''}"
+                <button type="button" class="user-badge navbar__group-btn${onProgress || onHistory ? ' navbar__group-btn--active' : ''}"
                         aria-expanded="false" aria-controls="nav-user" title="${escapeHtml(user.rank_title)}">
                     <span class="user-badge__name" translate="no">${escapeHtml(user.username)}</span>
                     <span class="user-badge__rank">Lv.${user.level}</span>
@@ -617,6 +622,7 @@ function updateNavUser() {
                     <span class="navbar__chevron" aria-hidden="true"></span>
                 </button>
                 <ul class="navbar__menu navbar__menu--end" id="nav-user">
+                    <li><a href="${PROGRESS_PATH}" class="navbar__link${onProgress ? ' navbar__link--active' : ''}"${onProgress ? ' aria-current="page"' : ''}>My progress</a></li>
                     <li><a href="/history" class="navbar__link${onHistory ? ' navbar__link--active' : ''}"${onHistory ? ' aria-current="page"' : ''}>History</a></li>
                     <li><button type="button" class="navbar__link" onclick="logoutCommander()">Logout</button></li>
                 </ul>
@@ -656,7 +662,7 @@ function setupNavMenu() {
     toggle.innerHTML = '<span class="navbar__toggle-bars" aria-hidden="true"></span>'
         + '<span class="navbar__toggle-label" translate="no"></span>';
     const label = toggle.querySelector('.navbar__toggle-label');
-    // The current page may also be in the user menu (History)
+    // The current page may also be in the user menu (My progress, History)
     const syncLabel = () => {
         label.textContent = nav.querySelector('.navbar__link--active')?.textContent.trim()
             || (window.LunaI18n?.t('Menu') ?? 'Menu');

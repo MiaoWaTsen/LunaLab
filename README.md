@@ -86,9 +86,9 @@ LunaLab/
 │   └── lola_surface.py      # LOLA elevation provider (reads terrain/data/)
 │
 ├── frontend/                # Static frontend files
-│   ├── index.html, lobby.js # The lobby at /, open to everyone (signed in, it sends you on to /home)
-│   ├── home.html            # A signed-in player's own page: last run, level, every tool
-│   ├── lobby.html           # A lobby at /lobby for visitors not signed in: Tycho on the full Moon, and a guess
+│   ├── index.html, lobby.js # The main page at /, signed in: what LunaLab does, every tool (signed out, it sends you on to /lobby)
+│   ├── home.html            # My progress (/home, from the user menu): level, missions, last run, every tool
+│   ├── lobby.html           # The lobby at /lobby, for visitors not signed in: Tycho on the full Moon, and a guess
 │   ├── moon.html, moon.js   # 3D Moon: pick an impact site
 │   ├── experiment.html      # New experiment / view experiment
 │   ├── history.html         # Experiment history

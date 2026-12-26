@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="This crater on the Moon is 85 km wide. Guess how big the rock that made it was, then work it out yourself in LunaLab.">
     <title>LunaLab — A crater, and the rock that made it</title>
+    <script>
+        // Signed in, the main page (/) is the front page: go on to it before
+        // any of the lobby loads.  A session that has run out comes back
+        // here from there, signed out (app.js).
+        try {
+            if (localStorage.getItem('lunalab_token')) location.replace('/');
+        } catch (_) {}
+    </script>
     <link rel="stylesheet" href="/static/styles.css?v=25">
     <!-- Handwriting for the notes on the Moon, as on the sign-in page -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -431,8 +439,8 @@
 
 </div>
 
-<script src="/static/i18n.js?v=16"></script>
-<script src="/static/app.js?v=20"></script>
+<script src="/static/i18n.js?v=17"></script>
+<script src="/static/app.js?v=21"></script>
 <script>
 // The guess: whichever you pick, the answer opens, the right size is
 // marked and a note joins the loop on the Moon.  You can pick again.

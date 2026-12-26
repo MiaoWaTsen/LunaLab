@@ -19,19 +19,21 @@ def _page(filename: str) -> FileResponse:
 
 @router.get("/")
 def serve_index():
-    """The lobby: what LunaLab does and where to start (signed in, it sends you on to /home)."""
+    """The main page, for signed-in players: what LunaLab does and where to start
+    (signed out, it sends you on to /lobby)."""
     return _page("index.html")
 
 
 @router.get("/lobby")
 def serve_lobby():
-    """The lobby for visitors who are not signed in: a crater on the full Moon, and a guess."""
+    """The lobby for visitors who are not signed in: a crater on the full Moon, and a guess
+    (signed in, it sends you on to /)."""
     return _page("lobby.html")
 
 
 @router.get("/home")
 def serve_home():
-    """A signed-in player's own page: where they left off, their level, and every tool."""
+    """My progress, from the user menu: a player's level, missions, latest runs and every tool."""
     return _page("home.html")
 
 

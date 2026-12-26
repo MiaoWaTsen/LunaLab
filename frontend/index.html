@@ -6,14 +6,12 @@
     <meta name="description" content="Throw a rock at the Moon and see the crater it leaves, or show LunaLab a real crater and get back the rock that probably made it.">
     <title>LunaLab — Throw a rock at the Moon</title>
     <script>
-        // Signed in, your own page (/home) is the front page: go on to it
-        // before any of the lobby loads.  /?intro, linked from there, still
-        // shows the lobby.  A session that has run out is sent back here
-        // from /home, signed out (app.js).
+        // The main page is for signed-in players.  Signed out, the lobby
+        // (/lobby) is the front page: go on to it before any of this page
+        // loads.  A session that has run out is sent there too, by app.js,
+        // once /api/auth/me says so.
         try {
-            if (localStorage.getItem('lunalab_token') && !new URLSearchParams(location.search).has('intro')) {
-                location.replace('/home');
-            }
+            if (!localStorage.getItem('lunalab_token')) location.replace('/lobby');
         } catch (_) {}
     </script>
     <link rel="stylesheet" href="/static/styles.css?v=25">
@@ -398,8 +396,8 @@
 
 </div>
 
-<script src="/static/i18n.js?v=16"></script>
-<script src="/static/app.js?v=20"></script>
+<script src="/static/i18n.js?v=17"></script>
+<script src="/static/app.js?v=21"></script>
 <script src="/static/lobby.js?v=2"></script>
 </body>
 </html>
