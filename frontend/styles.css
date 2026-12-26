@@ -1174,9 +1174,22 @@ main a.data-table__link:not(.btn):not(.modebar-btn):hover {
     color: rgba(255, 255, 255, 0.55);
 }
 html[lang^="zh"] .footer__credit { word-break: keep-all; }   /* breaks at 。， not inside a name */
-/* Who made the site: the GitHub link in the same quiet white, dotted */
+/* Who made the site: the first line of the footer, brighter than the rest
+   and in plain case, so it is read and not skimmed past */
+.footer__author {
+    margin: 0 auto var(--space-sm);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.88);
+}
+html[lang^="zh"] .footer__author { word-break: keep-all; }
 .footer__author a {
-    color: inherit;
+    color: #ffffff;
+    font-weight: 700;
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }

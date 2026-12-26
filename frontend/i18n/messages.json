@@ -667,7 +667,7 @@
 "Sign up and throw your first rock": [null, "註冊，丟你的第一顆"],
 "Already have an account?": [null, "已經有帳號？"],
 "Moon: NASA LRO mosaic, from NASA's CGI Moon Kit · Numbers: LunaLab's impact model": [null, "月球：NASA LRO 拼接圖（CGI Moon Kit）· 數字：LunaLab 的撞擊模型"],
-"Made by a student of Computer Science and Information Engineering, National Cheng Kung University · <0>GitHub</0>": [null, "由國立成功大學資訊工程學系學生製作 · <0>GitHub</0>"],
+"Made by <0/>, a student of Computer Science and Information Engineering, National Cheng Kung University": [null, "由國立成功大學資訊工程學系學生 <0/> 製作"],
 "Research in progress: LunaLab's <0>crater equilibrium</0> simulation turned up a bias in a published model, now being checked with collaborators.": [null, "研究進行中：LunaLab 的<0>撞擊坑平衡</0>模擬，發現一個已發表模型的偏差，正與合作者一起驗證。"],
 "Research note": [null, "研究說明"],
 "Working from this simulation, we found a systematic bias in a published analytical model of crater equilibrium and derived a correction factor for it (in LunaLab's model, <0>EquilibriumModel.discreteness_factor</0>).": [null, "我們從這個模擬出發，發現一個已發表的撞擊坑平衡解析模型有系統性偏差，並推導出修正因子（在 LunaLab 的模型裡是 <0>EquilibriumModel.discreteness_factor</0>）。"],
