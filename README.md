@@ -220,13 +220,19 @@ To translate a new string, add a row to `messages.json`:
 - The first matching pattern wins: put a specific pattern (`+{0} Research XP Awarded`) before
   a looser one (`+{0} XP Awarded`). A test fails if one is shadowed.
 - Icons and arrows around a phrase are not part of the key.
+- Write a `<` in the text as `&lt;`, keep words inside every `<0>…</0>`, and use plain single
+  spaces. The engine reads an element back after writing it and writes again until the two
+  match, so a bare `<`, a `<0>` holding only a number or a no-break space freezes the page.
+  Tests fail on each.
 - Bump `MESSAGES_VERSION` in `i18n.js` so browsers drop their cached copy.
 
 In the browser console, `LunaI18n.missing` lists the strings met on the current page that
 have no translation. `tests/test_i18n_messages.py` checks the table; an E2E test walks every
 page with its results in Traditional Chinese and fails on any untranslated text, then in
 English and fails on any Chinese. Text that is only numbers and units, and dates (written by
-the browser in the page's language), are left as they are.
+the browser in the page's language), are left as they are. `tests/e2e/test_i18n_read_back.py`
+runs the engine's own `render` and `keyOf` on every cell in Chromium and fails on any that
+reads back changed.
 
 Server text is written in English, mission descriptions and challenge feedback included, and
 translated in the browser like the rest. Challenge feedback comes as `feedback_parts`, one
