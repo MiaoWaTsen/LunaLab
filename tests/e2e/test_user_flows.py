@@ -10,6 +10,7 @@ so the unit suite still runs anywhere.  Run just these with:
     pytest tests/e2e -v
 """
 
+import datetime
 import json
 import os
 import re
@@ -292,16 +293,18 @@ def test_the_guest_lobby_shows_the_visits_so_far(browser, server):
 
 # Counts the page's /api/visits fetches once each has settled and every
 # callback on it has run (the count goes up in a task of its own, after
-# them), so a test knows the lobby has dealt with one answer before it gives
-# the page the next reason to ask
+# them), so a test knows the lobby has dealt with one answer before it moves
+# on.  A message and not a timer: the page's timers wait for the test's clock.
 COUNT_VISIT_FETCHES = """
 (() => {
     window.__visitFetchesDone = 0;
+    const settled = new MessageChannel();
+    settled.port1.onmessage = () => { window.__visitFetchesDone += 1; };
     const fetchFirst = window.fetch;
     window.fetch = function (input, init) {
         const request = fetchFirst.call(this, input, init);
         if (String(input).includes('/api/visits')) {
-            const done = () => setTimeout(() => { window.__visitFetchesDone += 1; });
+            const done = () => settled.port2.postMessage(null);
             request.then(done, done);
         }
         return request;
@@ -309,71 +312,150 @@ COUNT_VISIT_FETCHES = """
 })();
 """
 
+# What the browser does when you come back to the tab, when the network comes
+# back, and when you go off to another tab
+BACK_IN_THE_TAB = "delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))"
+NETWORK_BACK = "window.dispatchEvent(new Event('online'))"
+OFF_TO_ANOTHER_TAB = ("Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});"
+                      " document.dispatchEvent(new Event('visibilitychange'))")
 
-def test_the_guest_lobby_asks_again_for_a_visit_total_it_could_not_fetch(browser, server):
+# The page's clock starts here and stands still: a timed retry comes only
+# when a test moves the clock on, never at a moment the test did not choose
+PAGE_CLOCK_START = datetime.datetime(2026, 12, 28, 12, 0)
+
+
+class _VisitsOutOfReach:
+    """Stands between the lobby and /api/visits: notes each request's method,
+    and lets it through only once the network is back."""
+
+    def __init__(self):
+        self.back = False
+        self.asked = []
+
+    def __call__(self, route):
+        self.asked.append(route.request.method)
+        if self.back:
+            route.continue_()
+        else:
+            route.abort()
+
+
+def _wait_for_visit_fetches(page, done):
+    page.wait_for_function(f"window.__visitFetchesDone >= {done}", timeout=5000)
+
+
+@pytest.fixture
+def lobby_without_visits(browser, server):
+    """The lobby, signed out, with /api/visits out of reach and the page's
+    clock stopped, once app.js has tried to count the visit and the lobby has
+    asked for the total, both in vain.  Yields the page, the stand-in for
+    /api/visits and the page's uncaught errors."""
+    visits = _VisitsOutOfReach()
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    ctx.route("**/api/visits", visits)
+    ctx.add_init_script(COUNT_VISIT_FETCHES)
+    ctx.clock.install(time=PAGE_CLOCK_START)
+    ctx.clock.pause_at(PAGE_CLOCK_START)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    goto(page, f"{server['base']}/lobby")
+    _wait_for_visit_fetches(page, 2)
+    yield page, visits, errors
+    ctx.close()
+
+
+def test_the_guest_lobby_asks_again_when_the_network_or_you_come_back(lobby_without_visits, server):
     """
     No total, no counter; but the lobby asks again when the network comes
     back or you come back to the tab, so a tab whose first try failed (opened
     offline, or while the server was between deploys) does not go without it
     for good.  One request at a time, and none once the number is up.
     """
-    base = server["base"]
-    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
-    ctx.route(EXTERNAL_CDN, _offline_cdn)
-    ctx.add_init_script(COUNT_VISIT_FETCHES)
-    reachable = False
-    asked = []
+    page, visits, errors = lobby_without_visits
+    assert visits.asked == ["POST", "GET"]
+    assert page.is_hidden("#hall-visits")
 
-    def visits(route):
-        asked.append(route.request.method)
-        if reachable:
-            route.continue_()
-        else:
-            route.abort()
+    # Back in the tab, the server still out of reach: asked again, still hidden
+    page.evaluate(BACK_IN_THE_TAB)
+    _wait_for_visit_fetches(page, 3)
+    assert visits.asked == ["POST", "GET", "GET"]
+    assert page.is_hidden("#hall-visits")
 
-    ctx.route("**/api/visits", visits)
-    page = ctx.new_page()
-    errors = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    # Two reasons at once: one request
+    page.evaluate(f"{NETWORK_BACK}; {BACK_IN_THE_TAB}")
+    _wait_for_visit_fetches(page, 4)
+    assert visits.asked == ["POST", "GET", "GET", "GET"]
 
-    def give_a_reason(script, fetches_done):
-        page.evaluate(script)
-        page.wait_for_function(f"window.__visitFetchesDone >= {fetches_done}", timeout=5000)
+    # The network is back: the total comes in and the tiles show it
+    visits.back = True
+    page.evaluate(NETWORK_BACK)
+    page.wait_for_selector("#hall-visits", state="visible")
+    total = _visits_so_far(server["base"])
+    assert page.text_content("#hall-visits-sr") == f"Visits: {total}"
+    assert "".join(page.locator(".flip-tile").all_text_contents()) == f"{total:06d}"
 
-    back_in_the_tab = "document.dispatchEvent(new Event('visibilitychange'))"
-    network_back = "window.dispatchEvent(new Event('online'))"
-    try:
-        goto(page, f"{base}/lobby")
-        # app.js tries to count the visit, then the lobby asks for the total:
-        # neither gets through
-        page.wait_for_function("window.__visitFetchesDone >= 2")
-        assert asked == ["POST", "GET"]
-        assert page.is_hidden("#hall-visits")
+    # Up: nothing more to ask, on a timer or otherwise
+    page.evaluate(f"{NETWORK_BACK}; {BACK_IN_THE_TAB}")
+    page.clock.run_for(10 * 60_000)
+    page.wait_for_timeout(300)
+    assert visits.asked == ["POST", "GET", "GET", "GET", "GET"], "asked again after the total was shown"
+    assert errors == []
 
-        # Back in the tab, the server still out of reach: asked again, still hidden
-        give_a_reason(back_in_the_tab, 3)
-        assert asked == ["POST", "GET", "GET"]
-        assert page.is_hidden("#hall-visits")
 
-        # Two reasons at once: one request
-        give_a_reason(f"{network_back}; {back_in_the_tab}", 4)
-        assert asked == ["POST", "GET", "GET", "GET"]
+def test_the_guest_lobby_tries_again_on_a_timer_while_you_look(lobby_without_visits, server):
+    """
+    After a failed try the lobby tries three more times, 5, 15 and 45
+    seconds apart, and then waits for a reason.  The network or you coming
+    back starts the three tries afresh and drops the one that was waiting;
+    off in another tab, a try waits for you to come back.
+    """
+    page, visits, errors = lobby_without_visits
 
-        # The network is back: the total comes in and the tiles show it
-        reachable = True
-        give_a_reason(network_back, 5)
-        page.wait_for_selector("#hall-visits", state="visible")
-        total = _visits_so_far(base)
-        assert page.text_content("#hall-visits-sr") == f"Visits: {total}"
-        assert "".join(page.locator(".flip-tile").all_text_contents()) == f"{total:06d}"
+    def asked_now(asked):
+        """The requests so far are these, and no other comes a moment later."""
+        _wait_for_visit_fetches(page, len(asked))
+        page.wait_for_timeout(200)
+        assert visits.asked == asked
 
-        # Up: nothing more to ask
-        page.evaluate(f"{network_back}; {back_in_the_tab}")
-        page.wait_for_timeout(500)
-        assert asked == ["POST", "GET", "GET", "GET", "GET"], "asked again after the total was shown"
-        assert errors == []
-    finally:
-        ctx.close()
+    def after(ms, asked):
+        """Move the page's clock on by ms; the requests so far are then these."""
+        page.clock.run_for(ms)
+        asked_now(asked)
+
+    first = ["POST", "GET"]
+    after(4_999, first)
+    after(1, first + ["GET"])
+    after(15_000, first + ["GET"] * 2)
+    after(45_000, first + ["GET"] * 3)
+    after(10 * 60_000, first + ["GET"] * 3)        # and then no more on the timer
+
+    # Back in the tab: asked at once, and the three tries start afresh...
+    page.evaluate(BACK_IN_THE_TAB)
+    asked_now(first + ["GET"] * 4)
+    after(2_000, first + ["GET"] * 4)
+    # ...though another reason 2 s on drops the try that was waiting
+    page.evaluate(NETWORK_BACK)
+    asked_now(first + ["GET"] * 5)
+    after(3_000, first + ["GET"] * 5)              # the dropped try would have come now
+    after(2_000, first + ["GET"] * 6)              # 5 s after the latest failed try
+
+    # Off in another tab, the next try (15 s on) waits for you...
+    page.evaluate(OFF_TO_ANOTHER_TAB)
+    after(15_000, first + ["GET"] * 6)
+    # ...and once you are back it asks at once, then on its timer again
+    page.evaluate(BACK_IN_THE_TAB)
+    asked_now(first + ["GET"] * 7)
+    visits.back = True
+    after(5_000, first + ["GET"] * 8)
+    page.wait_for_selector("#hall-visits", state="visible")
+    total = _visits_so_far(server["base"])
+    assert "".join(page.locator(".flip-tile").all_text_contents()) == f"{total:06d}"
+
+    # Up: the timer asks no more
+    after(10 * 60_000, first + ["GET"] * 8)
+    assert errors == []
 
 
 def test_a_page_opened_signed_out_returns_there_after_signing_in(page, server):
