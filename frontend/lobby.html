@@ -496,7 +496,7 @@
                     <p class="hall-signin">Already have an account? <a href="/login" id="hall-signin">Sign in</a></p>
                 </div>
 
-                <!-- Filled in by the script below; stays hidden if the count cannot be fetched -->
+                <!-- Filled in by the script below; stays hidden until the count can be fetched -->
                 <div class="hall-visits" id="hall-visits" hidden>
                     <p class="hall-visits__label" aria-hidden="true">Visits</p>
                     <div class="hall-visits__tiles" id="hall-visits-tiles" aria-hidden="true" data-no-i18n></div>
@@ -552,8 +552,26 @@
     const spoken = document.getElementById('hall-visits-sr');
     const FLAP_MS = 90;
 
-    // No counter rather than a broken one
-    getVisitTotal().then(total => { if (total !== null) show(total); });
+    // No counter rather than a broken one.  But a total that could not be
+    // fetched (offline when the tab opened, or the server between deploys)
+    // is asked for again when the network comes back or you come back to
+    // the tab, so a tab does not go without it for good.  Only the total is
+    // asked for again: a visit that could not be counted is counted by the
+    // next page (app.js).  One request at a time, and none once it is up.
+    let asking = false;
+    let shown = false;
+    function ask() {
+        if (asking || shown) return;
+        asking = true;
+        getVisitTotal()
+            .then(total => { if (total !== null) { shown = true; show(total); } })
+            .finally(() => { asking = false; });
+    }
+    ask();
+    window.addEventListener('online', ask);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') ask();
+    });
 
     function show(total) {
         const digits = String(total).padStart(6, '0').split('').map(Number);

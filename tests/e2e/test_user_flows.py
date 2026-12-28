@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.request
 import uuid
 
 import pytest
@@ -260,6 +261,117 @@ def test_the_guest_lobby_holds_still_for_reduced_motion(browser, server):
             const cs = getComputedStyle(document.querySelector('.hall-note--answer'));
             return cs.opacity === '1' && cs.visibility === 'visible' && cs.animationName === 'none';
         }""", timeout=2000)
+    finally:
+        ctx.close()
+
+
+def _visits_so_far(base):
+    """The server's total, read straight from the API (no browser, no routing)."""
+    with urllib.request.urlopen(f"{base}/api/visits") as res:
+        return json.load(res)["total"]
+
+
+def test_the_guest_lobby_shows_the_visits_so_far(browser, server):
+    """Six tiles with the server's total, and the total in words for a screen
+    reader; with reduced motion the tiles simply show it."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    page = ctx.new_page()
+    errors = _collect_errors(page)
+    try:
+        goto(page, f"{server['base']}/lobby")
+        page.wait_for_selector("#hall-visits", state="visible")
+        total = _visits_so_far(server["base"])
+        assert total >= 1          # this visit, or one from the same address minutes ago
+        assert page.text_content("#hall-visits-sr") == f"Visits: {total}"
+        assert "".join(page.locator(".flip-tile").all_text_contents()) == f"{total:06d}"
+        assert errors == []
+    finally:
+        ctx.close()
+
+
+# Counts the page's /api/visits fetches once each has settled and every
+# callback on it has run (the count goes up in a task of its own, after
+# them), so a test knows the lobby has dealt with one answer before it gives
+# the page the next reason to ask
+COUNT_VISIT_FETCHES = """
+(() => {
+    window.__visitFetchesDone = 0;
+    const fetchFirst = window.fetch;
+    window.fetch = function (input, init) {
+        const request = fetchFirst.call(this, input, init);
+        if (String(input).includes('/api/visits')) {
+            const done = () => setTimeout(() => { window.__visitFetchesDone += 1; });
+            request.then(done, done);
+        }
+        return request;
+    };
+})();
+"""
+
+
+def test_the_guest_lobby_asks_again_for_a_visit_total_it_could_not_fetch(browser, server):
+    """
+    No total, no counter; but the lobby asks again when the network comes
+    back or you come back to the tab, so a tab whose first try failed (opened
+    offline, or while the server was between deploys) does not go without it
+    for good.  One request at a time, and none once the number is up.
+    """
+    base = server["base"]
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    ctx.route(EXTERNAL_CDN, _offline_cdn)
+    ctx.add_init_script(COUNT_VISIT_FETCHES)
+    reachable = False
+    asked = []
+
+    def visits(route):
+        asked.append(route.request.method)
+        if reachable:
+            route.continue_()
+        else:
+            route.abort()
+
+    ctx.route("**/api/visits", visits)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def give_a_reason(script, fetches_done):
+        page.evaluate(script)
+        page.wait_for_function(f"window.__visitFetchesDone >= {fetches_done}", timeout=5000)
+
+    back_in_the_tab = "document.dispatchEvent(new Event('visibilitychange'))"
+    network_back = "window.dispatchEvent(new Event('online'))"
+    try:
+        goto(page, f"{base}/lobby")
+        # app.js tries to count the visit, then the lobby asks for the total:
+        # neither gets through
+        page.wait_for_function("window.__visitFetchesDone >= 2")
+        assert asked == ["POST", "GET"]
+        assert page.is_hidden("#hall-visits")
+
+        # Back in the tab, the server still out of reach: asked again, still hidden
+        give_a_reason(back_in_the_tab, 3)
+        assert asked == ["POST", "GET", "GET"]
+        assert page.is_hidden("#hall-visits")
+
+        # Two reasons at once: one request
+        give_a_reason(f"{network_back}; {back_in_the_tab}", 4)
+        assert asked == ["POST", "GET", "GET", "GET"]
+
+        # The network is back: the total comes in and the tiles show it
+        reachable = True
+        give_a_reason(network_back, 5)
+        page.wait_for_selector("#hall-visits", state="visible")
+        total = _visits_so_far(base)
+        assert page.text_content("#hall-visits-sr") == f"Visits: {total}"
+        assert "".join(page.locator(".flip-tile").all_text_contents()) == f"{total:06d}"
+
+        # Up: nothing more to ask
+        page.evaluate(f"{network_back}; {back_in_the_tab}")
+        page.wait_for_timeout(500)
+        assert asked == ["POST", "GET", "GET", "GET", "GET"], "asked again after the total was shown"
+        assert errors == []
     finally:
         ctx.close()
 
