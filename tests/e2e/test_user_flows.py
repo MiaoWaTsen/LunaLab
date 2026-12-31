@@ -1029,6 +1029,15 @@ def test_equilibrium_job_runs_and_draws_its_result(page, server):
     assert page.inner_text("#sum-beta") == "1.9 ± 0.08"
     page.evaluate("() => renderSummary(currentResult)")
 
+    # The radius axis writes each tick in full, not "5 … 10 2 3 4 5" for 5 … 10, 20, 30, 40, 50
+    # (the stub Plotly draws nothing, so check the ticks the page hands it)
+    assert page.evaluate("() => logTicks([5, 12, 50])") == {
+        "tickmode": "array", "tickvals": [5, 10, 20, 30, 50], "ticktext": ["5", "10", "20", "30", "50"]}
+    # A range too short for three of 1, 2, 3, 5 gets every digit
+    assert page.evaluate("() => logTicks([5, 12.5]).tickvals") == [5, 6, 7, 8, 9, 10]
+    ticks = page.evaluate("() => logTicks(currentResult.radii).tickvals")
+    assert len(ticks) >= 2 and ticks == sorted(ticks), ticks
+
     # The slider steps back through the exposure
     assert page.inner_text("#time-value") == "X = 1.00"
     page.eval_on_selector("#in-time", "el => { el.value = 0; el.dispatchEvent(new Event('input')); }")

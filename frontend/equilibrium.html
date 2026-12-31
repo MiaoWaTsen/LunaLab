@@ -482,6 +482,26 @@ function renderSummary(result) {
     document.getElementById('sum-ratio').textContent = ratio === null ? '–' : formatNumber(ratio, 2);
 }
 
+// Ticks at 1, 2, 3 and 5 of each decade (every digit on a range too short for
+// three of those), each written out in full.  Left to itself Plotly writes a
+// log axis under one decade as "5 6 … 10 2 3 4 5", where the 2 after the 10
+// means 20.
+function logTicks(values) {
+    const lo = Math.min(...values) * 0.999, hi = Math.max(...values) * 1.001;
+    let ticks = [];
+    for (const digits of [[1, 2, 3, 5], [1, 2, 3, 4, 5, 6, 7, 8, 9]]) {
+        ticks = [];
+        for (let d = Math.floor(Math.log10(lo)); d <= Math.ceil(Math.log10(hi)); d++) {
+            for (const m of digits) {
+                const v = m * 10 ** d;
+                if (v >= lo && v <= hi) ticks.push(+v.toPrecision(3));
+            }
+        }
+        if (ticks.length >= 3) break;
+    }
+    return { tickmode: 'array', tickvals: ticks, ticktext: ticks.map(String) };
+}
+
 function renderChart() {
     if (!currentResult) return;
     const r = currentResult;
@@ -518,7 +538,7 @@ function renderChart() {
         },
     ], {
         ...PLOTLY_LAYOUT_DEFAULTS,
-        xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater radius r (m)', type: 'log' },
+        xaxis: { ...PLOTLY_LAYOUT_DEFAULTS.xaxis, title: 'Crater radius r (m)', type: 'log', ...logTicks(r.radii) },
         yaxis: { ...PLOTLY_LAYOUT_DEFAULTS.yaxis, title: 'Craters larger than r, per m²', type: 'log', exponentformat: 'power' },
         legend: { orientation: 'h', y: -0.25 },
     }, PLOTLY_CONFIG);
